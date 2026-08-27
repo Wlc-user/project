@@ -1,0 +1,99 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>空战仿真 - HTTP轮询版</title>
+    <style>
+        * { margin:0; padding:0; }
+        body { overflow:hidden; background:#0a0a1a; font-family:Consolas,monospace; }
+        #canvas { width:100vw; height:100vh; display:block; }
+        #hud { position:absolute; top:20px; left:20px; color:#0f0; font-size:14px; pointer-events:none; }
+        #controls { position:absolute; bottom:20px; left:50%; transform:translateX(-50%); color:#888; font-size:12px; }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div id="hud">
+        <div>F-22 RAPTOR</div>
+        <div>速度: <span id="speed">0</span> km/h</div>
+        <div>高度: <span id="alt">0</span> m</div>
+        <div>油门: <span id="thr">70</span>%</div>
+    </div>
+    <div id="controls">W/S:油门 | ↑/↓:俯仰 | A/D:滚转</div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // 场景
+        const renderer = new THREE.WebGLRenderer({ canvas:document.getElementById('canvas'), antialias:true });
+        renderer.setSize(innerWidth, innerHeight);
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0a1a);
+        const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 100000);
+        camera.position.set(0, 500, -1500);
+        scene.add(new THREE.AmbientLight(0x404060));
+        const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+        sun.position.set(10000, 15000, 10000);
+        scene.add(sun);
+        
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(50000,50000), new THREE.MeshStandardMaterial({color:0x1a2a1a}));
+        ground.rotation.x = -Math.PI/2;
+        scene.add(ground);
+        scene.add(new THREE.GridHelper(50000, 100, 0x00ff00, 0x004400));
+        
+        // 飞机
+        const aircraft = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({color:0x44aa44, metalness:0.7});
+        const fuse = new THREE.Mesh(new THREE.ConeGeometry(5,80,8), mat);
+        fuse.rotation.x = Math.PI/2;
+        aircraft.add(fuse);
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(60,2,15), mat);
+        aircraft.add(wing);
+        scene.add(aircraft);
+        
+        // 控制状态
+        let throttle = 0.7, elevator = 0, aileron = 0;
+        const keys = {};
+        
+        document.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; e.preventDefault(); });
+        document.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; e.preventDefault(); });
+        
+        // 每50ms发送控制，每50ms获取状态
+        setInterval(sendControl, 50);
+        setInterval(fetchState, 50);
+        
+        function sendControl() {
+            if (keys['w']) throttle = Math.min(throttle + 0.01, 1);
+            if (keys['s']) throttle = Math.max(throttle - 0.01, 0);
+            if (keys['arrowup']) elevator = Math.max(elevator - 1, -20);
+            if (keys['arrowdown']) elevator = Math.min(elevator + 1, 20);
+            if (keys['a']) aileron = Math.max(aileron - 1, -20);
+            if (keys['d']) aileron = Math.min(aileron + 1, 20);
+            
+            fetch('http://localhost:8081/', {
+                method: 'POST',
+                body: `throttle=${throttle}&elevator=${elevator}&aileron=${aileron}`
+            }).catch(()=>{});
+        }
+        
+        function fetchState() {
+            fetch('http://localhost:8081/')
+                .then(r => r.json())
+                .then(data => {
+                    aircraft.position.set(data.x, data.altitude, data.z);
+                    aircraft.quaternion.set(data.qx, data.qy, data.qz, data.qw);
+                    camera.position.set(data.x*0.7, data.altitude+200, data.z*0.7+300);
+                    camera.lookAt(data.x, data.altitude, data.z);
+                    document.getElementById('speed').textContent = (data.speed*3.6).toFixed(0);
+                    document.getElementById('alt').textContent = data.altitude.toFixed(0);
+                    document.getElementById('thr').textContent = (data.throttle*100).toFixed(0);
+                })
+                .catch(()=>{});
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>量纲化差距分析</title>
+<style>
+body { background:#0a0e17; color:#e0e0e0; font-family:Consolas; padding:20px; }
+h1 { color:#00ff88; }
+.card { background:#111827; border-radius:8px; padding:15px; margin:10px 0; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th { background:#1a2332; color:#00ccff; padding:6px; text-align:left; }
+td { padding:6px; border-bottom:1px solid #1a2332; }
+.ratio { color:#ffcc00; font-weight:bold; }
+.adv { color:#00ff88; }
+.dis { color:#ff4444; }
+</style>
+</head>
+<body>
+<h1>📐 量纲化差距分析</h1>
+
+<div class="card">
+<h2>一、隐身量纲（RCS对比）</h2>
+<table>
+<tr><th>参数</th><th>F-22</th><th>Su-57</th><th>比值</th><th>物理意义</th></tr>
+<tr><td>RCS</td><td>0.0001 m²</td><td>0.1 m²</td><td class="ratio">1:1000</td><td>苏57反射面积大1000倍</td></tr>
+<tr><td>被探测距离</td><td>1x</td><td>5.6x</td><td class="ratio">1:5.6</td><td>苏57在5.6倍远就被发现</td></tr>
+<tr><td>发现敌机距离</td><td>100km</td><td>18km</td><td class="ratio">5.6:1</td><td>F-22先发现优势巨大</td></tr>
+<tr><td>攻击窗口</td><td>82km</td><td>0</td><td class="ratio">∞</td><td>Su-57没机会先攻击</td></tr>
+</table>
+<p style="color:#ffcc00;">💡 量纲差距：RCS差1000倍 → 探测距离差5.6倍 → 攻击窗口差∞</p>
+</div>
+
+<div class="card">
+<h2>二、能量量纲（机动性对比）</h2>
+<table>
+<tr><th>参数</th><th>F-22</th><th>Su-57</th><th>比值</th><th>物理意义</th></tr>
+<tr><td>推重比</td><td>1.26</td><td>1.0</td><td class="ratio">1.26:1</td><td>F-22加速快26%</td></tr>
+<tr><td>翼载</td><td>252 kg/m²</td><td>350 kg/m²</td><td class="ratio">1:1.39</td><td>F-22转弯半径小28%</td></tr>
+<tr><td>最大过载</td><td>+9g</td><td>+9g</td><td class="ratio">1:1</td><td>极限相当</td></tr>
+<tr><td>超巡</td><td>M1.8</td><td>M1.5</td><td class="ratio">1.2:1</td><td>F-22超巡快20%</td></tr>
+</table>
+<p style="color:#ffcc00;">💡 量纲差距：F-22能量优势约20-30%</p>
+</div>
+
+<div class="card">
+<h2>三、武器量纲</h2>
+<table>
+<tr><th>参数</th><th>F-22</th><th>Su-57</th><th>比值</th><th>物理意义</th></tr>
+<tr><td>中距弹</td><td>AIM-120D: 160km</td><td>R-77: 110km</td><td class="ratio">1.45:1</td><td>F-22先开火</td></tr>
+<tr><td>载弹量</td><td>8枚</td><td>6枚</td><td class="ratio">1.33:1</td><td>F-22持续作战强</td></tr>
+<tr><td>机炮</td><td>480发</td><td>150发</td><td class="ratio">3.2:1</td><td>F-22缠斗持久</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>四、成本量纲</h2>
+<table>
+<tr><th>参数</th><th>F-22</th><th>Su-57</th><th>比值</th><th>物理意义</th></tr>
+<tr><td>单价</td><td>$350M</td><td>$50M</td><td class="ratio">7:1</td><td>F-22贵7倍</td></tr>
+<tr><td>飞行小时成本</td><td>$60000</td><td>$20000</td><td class="ratio">3:1</td><td>F-22维护贵3倍</td></tr>
+<tr><td>可用率</td><td>~50%</td><td>~30%</td><td class="ratio">1.67:1</td><td>F-22出勤率高</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>五、综合量纲评分</h2>
+<table>
+<tr><th>维度</th><th>权重</th><th>F-22</th><th>Su-57</th><th>差距</th></tr>
+<tr><td>隐身</td><td>30%</td><td>10</td><td>4</td><td class="adv">+6 F-22</td></tr>
+<tr><td>机动</td><td>20%</td><td>8</td><td>9</td><td class="dis">-1 Su-57</td></tr>
+<tr><td>武器</td><td>20%</td><td>9</td><td>6</td><td class="adv">+3 F-22</td></tr>
+<tr><td>航程</td><td>15%</td><td>6</td><td>8</td><td class="dis">-2 Su-57</td></tr>
+<tr><td>成本</td><td>15%</td><td>3</td><td>9</td><td class="dis">-6 Su-57</td></tr>
+<tr><td><b>加权总分</b></td><td>100%</td><td><b>7.45</b></td><td><b>6.9</b></td><td class="adv"><b>+0.55 F-22</b></td></tr>
+</table>
+<p style="color:#00ff88;">结论：F-22综合优势0.55分（10分制），主要靠隐身+武器，但成本劣势严重</p>
+</div>
+
+<div class="card">
+<h2>六、量纲差距 → 推演结果映射</h2>
+<table>
+<tr><th>量纲差距</th><th>推演体现</th><th>胜率影响</th></tr>
+<tr><td>RCS差1000倍</td><td>F-22先发现2回合</td><td>+40%胜率</td></tr>
+<tr><td>武器射程差45km</td><td>F-22先开火</td><td>+25%胜率</td></tr>
+<tr><td>载弹差2枚</td><td>持久战优势</td><td>+10%胜率</td></tr>
+<tr><td>雷达功率差50</td><td>探测距离差</td><td>+10%胜率</td></tr>
+<tr><td><b>总计</b></td><td>-</td><td><b>85% vs 10%</b></td></tr>
+</table>
+</div>
+</body>
+</html>

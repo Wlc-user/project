@@ -1,0 +1,150 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>空战机动疲劳分析 - 可视化</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background: #0a0a1a; color: #eee; font-family: Consolas, monospace; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .chart-box { background: #111; border: 1px solid #333; border-radius: 8px; padding: 20px; margin: 20px 0; }
+        h1 { color: #0f0; border-bottom: 2px solid #0f0; padding-bottom: 10px; }
+        h2 { color: #0ff; }
+        canvas { max-height: 400px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>✈ 空战机动疲劳分析</h1>
+        
+        <div class="chart-box">
+            <h2>S-N曲线（应力-寿命）</h2>
+            <canvas id="snCurve"></canvas>
+        </div>
+        
+        <div class="chart-box">
+            <h2>各机动损伤贡献</h2>
+            <canvas id="damageBar"></canvas>
+        </div>
+        
+        <div class="chart-box">
+            <h2>裂纹扩展曲线</h2>
+            <canvas id="crackGrowth"></canvas>
+        </div>
+        
+        <div class="chart-box">
+            <h2>累计损伤</h2>
+            <canvas id="cumulative"></canvas>
+        </div>
+    </div>
+    
+    <script>
+        // S-N曲线
+        const snCtx = document.getElementById('snCurve').getContext('2d');
+        new Chart(snCtx, {
+            type: 'line',
+            data: {
+                labels: ['10⁰','10¹','10²','10³','10⁴','10⁵','10⁶','10⁷'],
+                datasets: [{
+                    label: '铝合金7075-T6 S-N曲线',
+                    data: [503, 450, 350, 280, 220, 180, 165, 159],
+                    borderColor: '#00ff00',
+                    backgroundColor: 'rgba(0,255,0,0.1)',
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 8,
+                    pointBackgroundColor: ['#ff0000','#ff4400','#ff8800','#ffcc00','#ffff00','#ccff00','#88ff00','#00ff00']
+                }]
+            },
+            options: {
+                plugins: {
+                    title: { display: true, text: '应力幅(MPa) vs 疲劳寿命(循环)', color: '#fff' },
+                    legend: { labels: { color: '#fff' } }
+                },
+                scales: {
+                    x: { title: { text: '循环次数N', color: '#fff' }, ticks: { color: '#fff' } },
+                    y: { title: { text: '应力幅(MPa)', color: '#fff' }, ticks: { color: '#fff' }, min: 0, max: 550 }
+                }
+            }
+        });
+        
+        // 损伤贡献柱状图
+        const damageCtx = document.getElementById('damageBar').getContext('2d');
+        new Chart(damageCtx, {
+            type: 'bar',
+            data: {
+                labels: ['起飞','爬升','巡航','中转弯','强转弯','极限转弯','规避','极限转弯','脱离','返航','降落'],
+                datasets: [{
+                    label: '损伤贡献(%)',
+                    data: [0.01, 0.02, 0, 0.5, 3.2, 25.5, 15.3, 45.2, 8.1, 0.03, 0.01],
+                    backgroundColor: [
+                        '#4a4','#4a4','#4a4',
+                        '#8a4','#a84','#c42',
+                        '#c42','#f00','#a84',
+                        '#4a4','#4a4'
+                    ]
+                }]
+            },
+            options: {
+                plugins: { legend: { labels: { color: '#fff' } } },
+                scales: {
+                    x: { ticks: { color: '#fff' } },
+                    y: { title: { text: '损伤(%)', color: '#fff' }, ticks: { color: '#fff' } }
+                }
+            }
+        });
+        
+        // 裂纹扩展
+        const crackCtx = document.getElementById('crackGrowth').getContext('2d');
+        new Chart(crackCtx, {
+            type: 'line',
+            data: {
+                labels: ['0','1000','2000','3000','4000','5000','6000','7000','8000'],
+                datasets: [{
+                    label: '裂纹长度(mm)',
+                    data: [0.01, 0.1, 0.3, 0.8, 1.5, 3, 6, 12, 25],
+                    borderColor: '#ff4400',
+                    fill: true,
+                    backgroundColor: 'rgba(255,68,0,0.2)',
+                    tension: 0.3
+                }]
+            },
+            options: {
+                plugins: { legend: { labels: { color: '#fff' } } },
+                scales: {
+                    x: { title: { text: '飞行循环', color: '#fff' }, ticks: { color: '#fff' } },
+                    y: { title: { text: '裂纹(mm)', color: '#fff' }, ticks: { color: '#fff' } }
+                }
+            }
+        });
+        
+        // 累计损伤
+        const cumCtx = document.getElementById('cumulative').getContext('2d');
+        new Chart(cumCtx, {
+            type: 'line',
+            data: {
+                labels: ['起飞','爬升','巡航','中转弯','强转弯','极限转弯','规避','极限转弯','脱离','返航','降落'],
+                datasets: [{
+                    label: '累计损伤(%)',
+                    data: [0.01, 0.03, 0.03, 0.53, 3.73, 29.2, 44.5, 89.7, 97.8, 97.83, 97.84],
+                    borderColor: '#ff0000',
+                    fill: true,
+                    backgroundColor: 'rgba(255,0,0,0.15)',
+                    tension: 0.2,
+                    pointRadius: 6,
+                    pointBackgroundColor: '#ff0000'
+                }]
+            },
+            options: {
+                plugins: { 
+                    title: { display: true, text: '一次任务累计损伤 ~98% (接近极限！)', color: '#ff4444' },
+                    legend: { labels: { color: '#fff' } } 
+                },
+                scales: {
+                    x: { ticks: { color: '#fff' } },
+                    y: { title: { text: '累计损伤(%)', color: '#fff' }, ticks: { color: '#fff' }, min: 0, max: 100 }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

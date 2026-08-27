@@ -1,0 +1,96 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>决策过程可视化 - 可信度展示</title>
+<style>
+body { background:#0a0e17; color:#e0e0e0; font-family:Consolas; padding:20px; }
+h1 { color:#00ff88; }
+.card { background:#111827; border-radius:8px; padding:15px; margin:10px 0; }
+.decision-tree { display:flex; gap:15px; flex-wrap:wrap; }
+.node { background:#1a2332; border-radius:6px; padding:10px; min-width:150px; }
+.node.active { border:2px solid #00ff88; }
+.node.threat { border-color:#ff4444; }
+.arrow { color:#666; align-self:center; }
+.evidence { background:#0a1a0a; border-left:3px solid #00ff88; padding:8px; margin:5px 0; font-size:12px; }
+.formula { color:#00ccff; font-size:11px; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th { background:#1a2332; color:#00ccff; padding:6px; }
+td { padding:5px; border-bottom:1px solid #1a2332; }
+</style>
+</head>
+<body>
+<h1>🔍 决策过程可信度展示</h1>
+
+<!-- 场景3的决策链 -->
+<div class="card">
+<h2>场景3：被敌机锁定 → 决策"释放干扰+机动规避"</h2>
+<div class="decision-tree">
+    <div class="node">
+        <b>输入</b><br>
+        被锁定: true<br>
+        距离: 10km<br>
+        置信度: 80%
+    </div>
+    <div class="arrow">→</div>
+    <div class="node threat">
+        <b>威胁评估</b><br>
+        锁定: +30<br>
+        距离<50km: +20<br>
+        置信度×0.9<br>
+        <b>总分: 45</b>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node threat">
+        <b>等级判定</b><br>
+        ≥30 → Medium<br>
+        ≥50 → High<br>
+        <b>结果: High</b>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node active">
+        <b>优先级</b><br>
+        High → Survival<br>
+        <b>生存优先</b>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node active">
+        <b>决策</b><br>
+        释放干扰<br>
+        + 机动规避
+    </div>
+</div>
+
+<div class="evidence">
+<b>证据链</b>：
+威胁评分 = 30(锁定) + 20(近距离) = 50 × 0.9(置信度) = 45<br>
+45 ≥ 30 → 威胁等级High → 优先级Survival → 执行规避
+</div>
+</div>
+
+<!-- 完整决策表 -->
+<div class="card">
+<h2>完整决策矩阵</h2>
+<table>
+<tr><th>场景</th><th>威胁分</th><th>等级</th><th>优先级</th><th>决策</th><th>依据</th></tr>
+<tr><td>巡航</td><td>0×0.85=0</td><td>None</td><td>Mission</td><td>执行任务</td><td>无威胁</td></tr>
+<tr><td>发现目标</td><td>10×0.95=9.5</td><td>Low</td><td>Combat</td><td>攻击目标</td><td>距离<50km</td></tr>
+<tr><td>被锁定</td><td>50×0.9=45</td><td>High</td><td>Survival</td><td>干扰+规避</td><td>锁定+30,近距+20</td></tr>
+<tr><td>导弹来袭</td><td>70×0.95=66.5</td><td>Critical</td><td>Survival</td><td>俯冲规避</td><td>导弹+50,锁定+30</td></tr>
+<tr><td>弹尽油少</td><td>10×0.75=7.5</td><td>Low</td><td>Navigation</td><td>返航</td><td>弹药0+20,燃油+10</td></tr>
+</table>
+</div>
+
+<!-- 公式来源 -->
+<div class="card">
+<h2>威胁评分公式</h2>
+<div class="formula">
+ThreatScore = (被锁定×30 + 导弹来袭×50 + 近距离×20 + 中距离×10 
+              + 低血量×15 + 低燃油×10 + 无弹药×20) × 置信度
+</div>
+<div class="evidence">
+<b>数据来源</b>：本公式为教学假设值，非真实军事数据。<br>
+<b>依据</b>：多因素加权评分是常见的决策辅助方法（参考层次分析法AHP）
+</div>
+</div>
+</body>
+</html>

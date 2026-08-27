@@ -1,0 +1,176 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>MBSE知识图谱 - SoSE + RFLP</title>
+<style>
+body { background:#0a0e17; color:#e0e0e0; font-family:Consolas; padding:20px; }
+h1 { color:#00ff88; text-align:center; }
+.kg { display:flex; flex-direction:column; gap:20px; margin:20px 0; }
+.layer { background:#111827; border-radius:10px; padding:20px; border:2px solid #333; }
+.layer-title { font-size:18px; font-weight:bold; margin-bottom:15px; }
+.soe { border-color:#00ccff; }
+.soe .layer-title { color:#00ccff; }
+.sys { border-color:#00ff88; }
+.sys .layer-title { color:#00ff88; }
+.sub { border-color:#ffcc00; }
+.sub .layer-title { color:#ffcc00; }
+.flow { display:flex; align-items:center; justify-content:center; gap:10px; }
+.arrow-down { color:#00ff88; font-size:24px; text-align:center; }
+.rflp { display:flex; gap:10px; margin:10px 0; }
+.rflp-box { flex:1; background:#1a2332; border-radius:6px; padding:10px; text-align:center; }
+.rflp-box.R { border:1px solid #ff6b6b; }
+.rflp-box.F { border:1px solid #ffa502; }
+.rflp-box.L { border:1px solid #ffdd57; }
+.rflp-box.P { border:1px solid #00ff88; }
+.r { color:#ff6b6b; }
+.f { color:#ffa502; }
+.l { color:#ffdd57; }
+.p { color:#00ff88; }
+table { width:100%; border-collapse:collapse; font-size:12px; margin:10px 0; }
+th { background:#1a2332; padding:8px; text-align:left; }
+td { padding:6px; border-bottom:1px solid #1a2332; }
+.tools { color:#888; font-size:11px; }
+</style>
+</head>
+<body>
+<h1>🧠 MBSE-SoSE + RFLP 知识图谱</h1>
+
+<!-- ============ 体系级 ============ -->
+<div class="layer soe">
+    <div class="layer-title">🏛 体系级 | MBSE-SoSE（体系工程）</div>
+    <p>面向多系统协同，解决"一堆系统怎么配合干活"</p>
+    
+    <div class="rflp">
+        <div class="rflp-box" style="border-color:#00ccff;">
+            <b style="color:#00ccff;">能力拆解</b><br>
+            <small>作战能力→任务</small>
+        </div>
+        <div class="rflp-box" style="border-color:#00ccff;">
+            <b style="color:#00ccff;">系统织配</b><br>
+            <small>系统→任务分配</small>
+        </div>
+        <div class="rflp-box" style="border-color:#00ccff;">
+            <b style="color:#00ccff;">接口定义</b><br>
+            <small>消息/协议/数据标准</small>
+        </div>
+        <div class="rflp-box" style="border-color:#00ccff;">
+            <b style="color:#00ccff;">缺口分析</b><br>
+            <small>能力不足→下游需求</small>
+        </div>
+        <div class="rflp-box" style="border-color:#00ccff;">
+            <b style="color:#00ccff;">推演评估</b><br>
+            <small>仿真任务效能</small>
+        </div>
+    </div>
+    
+    <table>
+        <tr><th>要素</th><th>内容</th><th>工具</th></tr>
+        <tr><td>管理独立</td><td>分系统归属不同单位</td><td rowspan="4">UAF/DoDAF<br>EA/MagicDraw<br>AFSIM推演</td></tr>
+        <tr><td>运行独立</td><td>去掉某系统其余仍工作</td></tr>
+        <tr><td>涌现性</td><td>整体>部分之和</td></tr>
+        <tr><td>持续演化</td><td>长期迭代，非一次定型</td></tr>
+    </table>
+</div>
+
+<div class="arrow-down">▼ 输出：体系层顶层需求包 ▼</div>
+
+<!-- ============ 系统级 ============ -->
+<div class="layer sys">
+    <div class="layer-title">⚙️ 系统级 | MBSE-RFLP（系统工程）</div>
+    <p>接收体系需求，设计单一装备系统</p>
+    
+    <div class="rflp">
+        <div class="rflp-box R">
+            <b class="r">R</b><br>
+            <b>需求层</b><br>
+            <small>要什么？</small><br>
+            <small style="color:#888;">需求图/用例图</small>
+        </div>
+        <div style="align-self:center;color:#888;">→</div>
+        <div class="rflp-box F">
+            <b class="f">F</b><br>
+            <b>功能层</b><br>
+            <small>做什么？</small><br>
+            <small style="color:#888;">活动图/功能分解</small>
+        </div>
+        <div style="align-self:center;color:#888;">→</div>
+        <div class="rflp-box L">
+            <b class="l">L</b><br>
+            <b>逻辑层</b><br>
+            <small>用什么抽象构件？</small><br>
+            <small style="color:#888;">块图/内部块图</small>
+        </div>
+        <div style="align-self:center;color:#888;">→</div>
+        <div class="rflp-box P">
+            <b class="p">P</b><br>
+            <b>物理层</b><br>
+            <small>实际造出来？</small><br>
+            <small style="color:#888;">部署图/CAX/Modelica</small>
+        </div>
+    </div>
+    
+    <table>
+        <tr><th>层</th><th>问题</th><th>输入</th><th>输出</th><th>建模</th></tr>
+        <tr><td class="r">R</td><td>要什么</td><td>体系需求+利益相关者</td><td>需求规格</td><td>需求图</td></tr>
+        <tr><td class="f">F</td><td>做什么</td><td>确认的需求</td><td>功能集合</td><td>活动图</td></tr>
+        <tr><td class="l">L</td><td>怎么抽象</td><td>功能集合</td><td>逻辑架构</td><td>块图</td></tr>
+        <tr><td class="p">P</td><td>实际实现</td><td>逻辑架构</td><td>物理实体</td><td>部署图</td></tr>
+    </table>
+</div>
+
+<div class="arrow-down">▼ 输出：分系统需求 ▼</div>
+
+<!-- ============ 分系统级 ============ -->
+<div class="layer sub">
+    <div class="layer-title">🔧 分系统级 | 继续RFLP分解</div>
+    <p>子系统/部件继续执行R-F-L-P，直到零部件</p>
+    
+    <div class="rflp">
+        <div class="rflp-box" style="border-color:#ff6b6b;"><b class="r">R</b><br>分系统需求</div>
+        <div class="rflp-box" style="border-color:#ffa502;"><b class="f">F</b><br>子功能</div>
+        <div class="rflp-box" style="border-color:#ffdd57;"><b class="l">L</b><br>逻辑子构件</div>
+        <div class="rflp-box" style="border-color:#00ff88;"><b class="p">P</b><br>零件/软件模块</div>
+    </div>
+</div>
+
+<!-- ============ 对比表 ============ -->
+<div class="layer">
+    <div class="layer-title">📊 SoSE vs MBSE 对比</div>
+    <table>
+        <tr><th>维度</th><th>SoSE（体系）</th><th>MBSE-RFLP（系统）</th></tr>
+        <tr><td>层级</td><td>体系级</td><td>系统/分系统级</td></tr>
+        <tr><td>对象</td><td>多个独立系统</td><td>单一装备</td></tr>
+        <tr><td>标准</td><td>UAF/DoDAF</td><td>SysML V1/V2</td></tr>
+        <tr><td>重点</td><td>协同/互操作/能力规划</td><td>需求→物理实现</td></tr>
+        <tr><td>工具</td><td>EA/MagicDraw/AFSIM</td><td>MagicDraw/Capella/Matlab</td></tr>
+        <tr><td>产出</td><td>体系架构+接口规范</td><td>可追溯模型集</td></tr>
+    </table>
+</div>
+
+<!-- ============ 应用场景 ============ -->
+<div class="layer">
+    <div class="layer-title">🎯 应用场景</div>
+    <table>
+        <tr><th>场景</th><th>SoSE部分</th><th>RFLP部分</th></tr>
+        <tr><td>防空体系</td><td>雷达+导弹+指挥协同</td><td>单部雷达设计</td></tr>
+        <tr><td>智能工厂</td><td>ERP+MES+PLC互联</td><td>单台设备设计</td></tr>
+        <tr><td>无人集群</td><td>多机协同+任务分配</td><td>单机飞控设计</td></tr>
+        <tr><td>航空航天</td><td>飞机+地面+卫星体系</td><td>单机系统设计</td></tr>
+    </table>
+</div>
+
+<!-- ============ 你的项目映射 ============ -->
+<div class="layer" style="border-color:#ff6b9d;">
+    <div class="layer-title" style="color:#ff6b9d;">🔗 你的项目映射</div>
+    <table>
+        <tr><th>你的项目</th><th>对应MBSE</th></tr>
+        <tr><td>F-22 vs Su-57对比推演</td><td>SoSE体系级（多系统对抗）</td></tr>
+        <tr><td>装备选型（任务→飞机参数）</td><td>SoSE→R需求传递</td></tr>
+        <tr><td>6-DOF+DATCOM物理引擎</td><td>RFLP-P物理层</td></tr>
+        <tr><td>28状态机+决策逻辑</td><td>RFLP-L逻辑层</td></tr>
+        <tr><td>路径优化+参数敏感性</td><td>SoSE推演评估</td></tr>
+    </table>
+</div>
+
+</body>
+</html>

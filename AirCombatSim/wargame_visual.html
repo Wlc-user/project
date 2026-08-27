@@ -1,0 +1,120 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>空战推演可视化</title>
+<style>
+body { background:#0a0e17; margin:0; overflow:hidden; font-family:Consolas; }
+#canvas { display:block; }
+#hud { position:absolute; top:10px; left:10px; color:#0f0; font-size:13px; }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="hud"></div>
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+const blue = [
+    {id:'B1',x:100,y:500,z:15000,alive:true,m:8},
+    {id:'B2',x:100,y:520,z:15000,alive:true,m:8},
+    {id:'B3',x:100,y:480,z:12000,alive:true,m:8},
+    {id:'B4',x:100,y:540,z:12000,alive:true,m:8}
+];
+const red = [
+    {id:'R1',x:900,y:500,z:10000,alive:true,m:6},
+    {id:'R2',x:900,y:520,z:10000,alive:true,m:6},
+    {id:'R3',x:900,y:480,z:5000,alive:true,m:6},
+    {id:'R4',x:900,y:540,z:5000,alive:true,m:6}
+];
+const missiles = [];
+let turn = 0;
+
+function map(x,y,z){
+    const sx = 100 + x * (canvas.width-200)/1000;
+    const sy = 100 + y * (canvas.height-200)/1000 + (20000-z)/20000*80;
+    return {sx,sy};
+}
+
+function step(){
+    turn++;
+    // 蓝方
+    blue.forEach(u=>{
+        if(!u.alive)return;
+        let near=null,min=1e9;
+        red.forEach(e=>{if(!e.alive)return;const d=Math.hypot(u.x-e.x,u.y-e.y,u.z-e.z);if(d<min){min=d;near=e;}});
+        if(!near)return;
+        const dx=near.x-u.x,dy=near.y-u.y,dh=Math.hypot(dx,dy);
+        if(dh>30){u.x+=dx/dh*80;u.y+=dy/dh*80;}
+        if(u.z>near.z)u.z-=500;
+        if(min<150&&u.m>0){u.m--;missiles.push({fx:u.x,fy:u.y,fz:u.z,tx:near.x,ty:near.y,tz:near.z,p:0,shooter:'blue',target:near});}
+    });
+    // 红方
+    red.forEach(u=>{
+        if(!u.alive)return;
+        let near=null,min=1e9;
+        blue.forEach(e=>{if(!e.alive)return;const d=Math.hypot(u.x-e.x,u.y-e.y,u.z-e.z);if(d<min){min=d;near=e;}});
+        if(!near)return;
+        const dx=near.x-u.x,dy=near.y-u.y,dh=Math.hypot(dx,dy);
+        if(dh>30){u.x+=dx/dh*70;u.y+=dy/dh*70;}
+        if(u.z<near.z)u.z+=500;
+        if(min<120&&u.m>0){u.m--;missiles.push({fx:u.x,fy:u.y,fz:u.z,tx:near.x,ty:near.y,tz:near.z,p:0,shooter:'red',target:near});}
+    });
+}
+
+function render(){
+    ctx.fillStyle='#0a0e17';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    
+    // 网格
+    ctx.strokeStyle='rgba(30,40,60,0.5)';
+    for(let x=100;x<canvas.width;x+=80){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);ctx.stroke();}
+    for(let y=100;y<canvas.height;y+=80){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.stroke();}
+    
+    // 导弹
+    missiles.forEach(m=>{
+        m.p+=0.03;
+        const from=map(m.fx,m.fy,m.fz);
+        const to=map(m.tx,m.ty,m.tz);
+        const cx=from.sx+(to.sx-from.sx)*m.p;
+        const cy=from.sy+(to.sy-from.sy)*m.p;
+        ctx.beginPath();ctx.arc(cx,cy,4,0,7);ctx.fillStyle='#fc0';ctx.fill();
+        if(m.p>=1){
+            if(Math.random()<(m.shooter==='blue'?0.7:0.5))m.target.alive=false;
+            missiles.splice(missiles.indexOf(m),1);
+        }
+    });
+    
+    // 飞机
+    blue.forEach(u=>{
+        if(!u.alive)return;
+        const {sx,sy}=map(u.x,u.y,u.z);
+        ctx.beginPath();ctx.moveTo(sx,sy-12);ctx.lineTo(sx-8,sy+8);ctx.lineTo(sx,sy+4);ctx.lineTo(sx+8,sy+8);ctx.closePath();
+        ctx.fillStyle='#0cf';ctx.fill();
+        ctx.fillStyle='#0cf';ctx.font='10px Consolas';ctx.fillText(u.id,sx-15,sy+20);
+    });
+    red.forEach(u=>{
+        if(!u.alive)return;
+        const {sx,sy}=map(u.x,u.y,u.z);
+        ctx.beginPath();ctx.moveTo(sx,sy-12);ctx.lineTo(sx-8,sy+8);ctx.lineTo(sx,sy+4);ctx.lineTo(sx+8,sy+8);ctx.closePath();
+        ctx.fillStyle='#f44';ctx.fill();
+        ctx.fillStyle='#f44';ctx.font='10px Consolas';ctx.fillText(u.id,sx-15,sy+20);
+    });
+    
+    document.getElementById('hud').innerHTML = 
+        'Turn: '+turn+' | Blue: '+blue.filter(u=>u.alive).length+' | Red: '+red.filter(u=>u.alive).length;
+}
+
+let lastStep=Date.now();
+function loop(){
+    const now=Date.now();
+    if(now-lastStep>2000){step();lastStep=now;}
+    render();
+    requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

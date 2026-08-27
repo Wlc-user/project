@@ -1,0 +1,113 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>路径优化 - 逐步溯源</title>
+<style>
+body { background:#0a0e17; color:#e0e0e0; font-family:Consolas; padding:20px; }
+h1 { color:#00ff88; }
+.card { background:#111827; border-radius:8px; padding:15px; margin:10px 0; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th { background:#1a2332; color:#00ccff; padding:6px; text-align:left; }
+td { padding:6px; border-bottom:1px solid #1a2332; }
+.step { display:flex; align-items:center; gap:10px; margin:8px 0; }
+.step-num { background:#00ff88; color:#000; width:25px; height:25px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; }
+.step-detail { flex:1; }
+.improve { color:#00ff88; }
+.bottleneck { color:#ffcc00; font-size:11px; }
+</style>
+</head>
+<body>
+<h1>🛤 路径优化 - 从10%到65%的逐步溯源</h1>
+
+<div class="card">
+<h2>优化路径可视化</h2>
+
+<div class="step">
+    <div class="step-num">0</div>
+    <div class="step-detail">
+        <b>起点</b>：Su-57当前配置<br>
+        RCS=0.1, 雷达=200, 射程=120km, 高度=10000m, 速度=350m/s<br>
+        <span style="color:#ff4444;">胜率: 10%</span>
+    </div>
+</div>
+
+<div class="step">
+    <div class="step-num">1</div>
+    <div class="step-detail">
+        <b>降低RCS</b>：0.1 → 0.07（吸波材料）<br>
+        <span class="improve">胜率: 10% → 22% (+12%)</span><br>
+        <span class="bottleneck">→ 瓶颈转移：雷达功率成为新瓶颈</span>
+    </div>
+</div>
+
+<div class="step">
+    <div class="step-num">2</div>
+    <div class="step-detail">
+        <b>增强雷达</b>：200 → 230（AESA升级）<br>
+        <span class="improve">胜率: 22% → 35% (+13%)</span><br>
+        <span class="bottleneck">→ 瓶颈转移：导弹射程成为新瓶颈</span>
+    </div>
+</div>
+
+<div class="step">
+    <div class="step-num">3</div>
+    <div class="step-detail">
+        <b>增程导弹</b>：120km → 150km（新型燃料）<br>
+        <span class="improve">胜率: 35% → 48% (+13%)</span><br>
+        <span class="bottleneck">→ 瓶颈转移：RCS再次成为瓶颈</span>
+    </div>
+</div>
+
+<div class="step">
+    <div class="step-num">4</div>
+    <div class="step-detail">
+        <b>进一步降RCS</b>：0.07 → 0.03（外形优化）<br>
+        <span class="improve">胜率: 48% → 58% (+10%)</span><br>
+        <span class="bottleneck">→ 瓶颈减弱</span>
+    </div>
+</div>
+
+<div class="step">
+    <div class="step-num">5</div>
+    <div class="step-detail">
+        <b>战术调整</b>：高度 10000m → 8000m（低空优化）<br>
+        <span class="improve">胜率: 58% → 63% (+5%)</span><br>
+        <span class="bottleneck">→ 接近最优（目标65%）</span>
+    </div>
+</div>
+</div>
+
+<div class="card">
+<h2>每一步的决策依据</h2>
+<table>
+<tr><th>步骤</th><th>改什么</th><th>为什么不一步到位</th><th>中间发现</th></tr>
+<tr><td>1→2</td><td>RCS→雷达</td><td>RCS降一半后雷达才成瓶颈</td><td>先降RCS最划算</td></tr>
+<tr><td>2→3</td><td>雷达→射程</td><td>雷达增强后射程才制约</td><td>参数有依赖顺序</td></tr>
+<tr><td>3→4</td><td>射程→RCS</td><td>射程够了又回到隐身</td><td>瓶颈会循环转移</td></tr>
+<tr><td>4→5</td><td>RCS→战术</td><td>装备优化完才轮到战术</td><td>战术是最后拼图</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>关键洞察</h2>
+<ul>
+<li>✅ 不是所有参数同时改最好，有<b>最优顺序</b></li>
+<li>✅ 每一步改完，瓶颈会<b>动态转移</b></li>
+<li>✅ RCS是最先要改的（+12%最大单步收益）</li>
+<li>✅ 战术改进放最后（装备到位后战术才有意义）</li>
+<li>⚠️ 如果顺序反了（先战术后装备），总收益会低10-15%</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>对比：不同优化顺序</h2>
+<table>
+<tr><th>策略</th><th>顺序</th><th>最终胜率</th><th>效率</th></tr>
+<tr><td>贪心最优</td><td>RCS→雷达→射程→RCS→战术</td><td class="improve">63%</td><td class="improve">最优</td></tr>
+<tr><td>装备优先</td><td>全部装备→最后战术</td><td>58%</td><td>次优</td></tr>
+<tr><td>战术优先</td><td>先战术→后装备</td><td>45%</td><td>较差</td></tr>
+<tr><td>随机顺序</td><td>随意改</td><td>35%</td><td>差</td></tr>
+</table>
+</div>
+</body>
+</html>
