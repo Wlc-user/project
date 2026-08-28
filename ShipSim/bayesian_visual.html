@@ -1,0 +1,155 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>贝叶斯滤波可视化</title>
+<style>
+body { background:#0a0e17; color:#e0e0e0; font-family:Consolas; padding:20px; }
+h1 { color:#00ff88; }
+.card { background:#111827; border-radius:8px; padding:15px; margin:10px 0; }
+canvas { max-height:250px; }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:15px; }
+</style>
+</head>
+<body>
+<h1>📊 递归贝叶斯估计 - 实时可视化</h1>
+
+<div class="grid">
+    <div class="card">
+        <h3 style="color:#0cf;">场景1: 网络监测</h3>
+        <canvas id="networkChart"></canvas>
+        <p id="networkState" style="font-size:12px;"></p>
+    </div>
+    <div class="card">
+        <h3 style="color:#f44;">场景2: 机型识别</h3>
+        <canvas id="aircraftChart"></canvas>
+        <p id="aircraftState" style="font-size:12px;"></p>
+    </div>
+</div>
+
+<div class="card">
+    <h3>实时观测输入</h3>
+    <button onclick="addNetworkObservation()" style="background:#0cf;color:#000;padding:8px 15px;border:none;border-radius:5px;cursor:pointer;">模拟网络延迟</button>
+    <button onclick="addAircraftObservation()" style="background:#f44;color:#fff;padding:8px 15px;border:none;border-radius:5px;cursor:pointer;margin-left:10px;">模拟速度探测</button>
+    <button onclick="resetAll()" style="background:#333;color:#fff;padding:8px 15px;border:none;border-radius:5px;cursor:pointer;margin-left:10px;">重置</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// ============ 网络监测贝叶斯 ============
+const networkPriors = {'正常':0.7, '拥塞':0.2, '故障':0.1};
+const networkModels = {'正常':{mean:50,std:15}, '拥塞':{mean:150,std:50}, '故障':{mean:500,std:200}};
+let networkPosterior = {...networkPriors};
+const networkHistory = [];
+
+// ============ 机型识别贝叶斯 ============
+const aircraftPriors = {'F-22':0.05,'F-35':0.10,'F-16':0.25,'F-15':0.10,'Su-27':0.15,'Su-35':0.05,'J-20':0.05,'J-10C':0.10,'J-16':0.05};
+const aircraftModels = {'F-22':{mean:670,std:25},'F-35':{mean:550,std:20},'F-16':{mean:590,std:25},'F-15':{mean:660,std:25},'Su-27':{mean:620,std:25},'Su-35':{mean:550,std:20},'J-20':{mean:600,std:25},'J-10C':{mean:550,std:20},'J-16':{mean:550,std:20}};
+let aircraftPosterior = {...aircraftPriors};
+const aircraftHistory = [];
+
+// ============ 贝叶斯更新 ============
+function bayesianUpdate(posterior, models, observation, noise) {
+    let total = 0;
+    const newPost = {};
+    for (const [name, p] of Object.entries(posterior)) {
+        const {mean, std} = models[name];
+        const effStd = Math.sqrt(std*std + noise*noise);
+        const z = (observation - mean) / effStd;
+        const likelihood = Math.exp(-0.5*z*z) / effStd;
+        newPost[name] = p * likelihood;
+        total += newPost[name];
+    }
+    for (const k in newPost) newPost[k] /= total;
+    return newPost;
+}
+
+// ============ 模拟观测 ============
+let netObsCount = 0;
+const netDelays = [60, 80, 120, 160, 200, 250, 300];
+
+function addNetworkObservation() {
+    const delay = netDelays[Math.min(netObsCount, netDelays.length-1)] + (Math.random()-0.5)*20;
+    netObsCount++;
+    networkPosterior = bayesianUpdate(networkPosterior, networkModels, delay, 30);
+    
+    const best = Object.entries(networkPosterior).sort((a,b)=>b[1]-a[1])[0];
+    document.getElementById('networkState').innerHTML = 
+        `观测: ${delay.toFixed(0)}ms → <b>${best[0]}</b> (${(best[1]*100).toFixed(0)}%)`;
+    
+    networkHistory.push({delay, ...networkPosterior});
+    updateCharts();
+}
+
+let airObsCount = 0;
+const airSpeeds = [560, 580, 600, 595, 585, 592];
+
+function addAircraftObservation() {
+    const speed = airSpeeds[Math.min(airObsCount, airSpeeds.length-1)] + (Math.random()-0.5)*15;
+    airObsCount++;
+    aircraftPosterior = bayesianUpdate(aircraftPosterior, aircraftModels, speed, 30);
+    
+    const best = Object.entries(aircraftPosterior).sort((a,b)=>b[1]-a[1])[0];
+    document.getElementById('aircraftState').innerHTML = 
+        `观测: ${speed.toFixed(0)}m/s → <b>${best[0]}</b> (${(best[1]*100).toFixed(0)}%)`;
+    
+    aircraftHistory.push({speed, ...aircraftPosterior});
+    updateCharts();
+}
+
+function resetAll() {
+    networkPosterior = {...networkPriors};
+    aircraftPosterior = {...aircraftPriors};
+    networkHistory.length = 0;
+    aircraftHistory.length = 0;
+    netObsCount = 0;
+    airObsCount = 0;
+    updateCharts();
+    document.getElementById('networkState').innerHTML = '已重置';
+    document.getElementById('aircraftState').innerHTML = '已重置';
+}
+
+// ============ 图表 ============
+const netCtx = document.getElementById('networkChart').getContext('2d');
+const airCtx = document.getElementById('aircraftChart').getContext('2d');
+
+let netChart, airChart;
+
+function updateCharts() {
+    // 网络图表
+    if (netChart) netChart.destroy();
+    netChart = new Chart(netCtx, {
+        type: 'line',
+        data: {
+            labels: networkHistory.map((_,i)=>`帧${i+1}`),
+            datasets: [
+                {label:'正常', data: networkHistory.map(d=>d['正常']*100), borderColor:'#0f0', fill:false},
+                {label:'拥塞', data: networkHistory.map(d=>d['拥塞']*100), borderColor:'#fc0', fill:false},
+                {label:'故障', data: networkHistory.map(d=>d['故障']*100), borderColor:'#f44', fill:false}
+            ]
+        },
+        options: {plugins:{legend:{labels:{color:'#fff',font:{size:9}}}},scales:{x:{ticks:{color:'#fff'}},y:{ticks:{color:'#fff'},max:100}}}
+    });
+    
+    // 机型图表
+    if (airChart) airChart.destroy();
+    const topAircraft = ['F-16','F-22','J-20','Su-27','J-10C'];
+    airChart = new Chart(airCtx, {
+        type: 'line',
+        data: {
+            labels: aircraftHistory.map((_,i)=>`帧${i+1}`),
+            datasets: topAircraft.map((name, idx) => ({
+                label: name,
+                data: aircraftHistory.map(d=>d[name]*100),
+                borderColor: ['#0cf','#f44','#fc0','#f80','#0f0'][idx],
+                fill: false
+            }))
+        },
+        options: {plugins:{legend:{labels:{color:'#fff',font:{size:9}}}},scales:{x:{ticks:{color:'#fff'}},y:{ticks:{color:'#fff'},max:100}}}
+    });
+}
+
+// 初始
+updateCharts();
+</script>
+</body>
+</html>

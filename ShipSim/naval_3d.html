@@ -1,0 +1,274 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>海战推演 - 3D拟真</title>
+<style>
+body { margin:0; overflow:hidden; background:#000; font-family:Consolas; }
+#hud { position:absolute; top:10px; left:10px; color:#0f0; z-index:10; font-size:13px; pointer-events:none; }
+#controls { position:absolute; bottom:10px; left:50%; transform:translateX(-50%); color:#888; font-size:11px; z-index:10; background:rgba(0,0,0,0.7); padding:8px 15px; border-radius:5px; }
+</style>
+</head>
+<body>
+<div id="hud"></div>
+<div id="controls">WASD:移动蓝舰 | 鼠标:旋转 | 滚轮:缩放 | 1/2:切换视角</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ============ 场景 ============
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a2a3a);
+scene.fog = new THREE.Fog(0x1a2a3a, 500, 3000);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 1, 5000);
+camera.position.set(300, 200, 500);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+// ============ 光照 ============
+const ambient = new THREE.AmbientLight(0x304060);
+scene.add(ambient);
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(200, 500, 300);
+sun.castShadow = true;
+scene.add(sun);
+
+// ============ 海面（带波浪） ============
+const oceanGeom = new THREE.PlaneGeometry(5000, 5000, 200, 200);
+const oceanMat = new THREE.MeshStandardMaterial({
+    color: 0x1a3a5a,
+    roughness: 0.2,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.9
+});
+const ocean = new THREE.Mesh(oceanGeom, oceanMat);
+ocean.rotation.x = -Math.PI/2;
+ocean.receiveShadow = true;
+scene.add(ocean);
+
+// ============ 创建军舰 ============
+function createWarship(color, name) {
+    const g = new THREE.Group();
+    
+    // 船体
+    const hullGeom = new THREE.BoxGeometry(30, 8, 120);
+    const hullMat = new THREE.MeshStandardMaterial({color, roughness:0.5, metalness:0.3});
+    const hull = new THREE.Mesh(hullGeom, hullMat);
+    hull.position.y = 5;
+    g.add(hull);
+    
+    // 舰桥
+    const bridgeGeom = new THREE.BoxGeometry(15, 20, 25);
+    const bridge = new THREE.Mesh(bridgeGeom, hullMat);
+    bridge.position.set(0, 18, -20);
+    g.add(bridge);
+    
+    // 桅杆
+    const mastGeom = new THREE.CylinderGeometry(1, 1, 30);
+    const mast = new THREE.Mesh(mastGeom, hullMat);
+    mast.position.set(0, 35, -20);
+    g.add(mast);
+    
+    // 雷达
+    const radarGeom = new THREE.SphereGeometry(4, 16, 16);
+    const radar = new THREE.Mesh(radarGeom, new THREE.MeshBasicMaterial({color:0x00ff00}));
+    radar.position.set(0, 50, -20);
+    g.add(radar);
+    
+    // 武器：垂发单元
+    for (let i = 0; i < 8; i++) {
+        const vlsGeom = new THREE.BoxGeometry(8, 5, 8);
+        const vls = new THREE.Mesh(vlsGeom, hullMat);
+        vls.position.set(-10, 5, 10 + i*10);
+        g.add(vls);
+    }
+    
+    // 直升机停机坪
+    const heliGeom = new THREE.CircleGeometry(12, 32);
+    const heliMat = new THREE.MeshBasicMaterial({color:0x333333});
+    const heli = new THREE.Mesh(heliGeom, heliMat);
+    heli.rotation.x = -Math.PI/2;
+    heli.position.set(0, 10, 45);
+    g.add(heli);
+    
+    g.castShadow = true;
+    g.name = name;
+    return g;
+}
+
+// 蓝方（055）
+const blueShip = createWarship(0x445566, 'Blue-055');
+blueShip.position.set(200, 0, 300);
+scene.add(blueShip);
+
+// 红方（伯克级）
+const redShip = createWarship(0x664444, 'Red-Burke');
+redShip.position.set(700, 0, 700);
+scene.add(redShip);
+
+// ============ 海面波浪动画 ============
+const oceanVertices = oceanGeom.attributes.position;
+let waveTime = 0;
+
+function animateWaves() {
+    waveTime += 0.02;
+    for (let i = 0; i < oceanVertices.count; i++) {
+        const x = oceanVertices.getX(i);
+        const y = oceanVertices.getY(i);
+        const wave = Math.sin(x * 0.02 + waveTime) * 1.5 + 
+                    Math.cos(y * 0.015 + waveTime * 1.3) * 1.0;
+        oceanVertices.setZ(i, wave);
+    }
+    oceanVertices.needsUpdate = true;
+}
+
+// ============ 导弹 ============
+const missiles = [];
+
+function fireMissile(from, to) {
+    const missile = new THREE.Mesh(
+        new THREE.CylinderGeometry(1, 1, 8, 8),
+        new THREE.MeshBasicMaterial({color:0xffcc00})
+    );
+    missile.rotation.x = Math.PI/2;
+    missile.userData = {from:{...from}, to:{...to}, p:0, target:to.target};
+    missiles.push(missile);
+    scene.add(missile);
+}
+
+// ============ 控制 ============
+const keys = {};
+let camMode = 1;
+let camYaw = 0, camPitch = 0.5, camDist = 400;
+
+document.addEventListener('keydown', e => {
+    keys[e.key.toLowerCase()] = true;
+    if (e.key === '1') camMode = 1;
+    if (e.key === '2') camMode = 2;
+    if (e.key === ' ') { e.preventDefault(); fireMissile({x:blueShip.position.x, y:blueShip.position.y, z:blueShip.position.z}, {x:redShip.position.x, y:redShip.position.y, z:redShip.position.z, target:redShip}); }
+});
+document.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+let mouseDown = false, lastX = 0, lastY = 0;
+document.addEventListener('mousedown', e => { mouseDown = true; lastX = e.clientX; lastY = e.clientY; });
+document.addEventListener('mouseup', () => mouseDown = false);
+document.addEventListener('mousemove', e => {
+    if (!mouseDown) return;
+    camYaw -= (e.clientX - lastX) * 0.005;
+    camPitch = Math.max(0.1, Math.min(1.5, camPitch - (e.clientY - lastY) * 0.003));
+    lastX = e.clientX; lastY = e.clientY;
+});
+document.addEventListener('wheel', e => {
+    camDist = Math.max(100, Math.min(1500, camDist + e.deltaY * 0.5));
+});
+
+// ============ 主循环 ============
+function update() {
+    // 移动蓝舰
+    const speed = 2;
+    if (keys['w']) { blueShip.position.z -= speed; blueShip.rotation.y = Math.PI; }
+    if (keys['s']) { blueShip.position.z += speed; blueShip.rotation.y = 0; }
+    if (keys['a']) { blueShip.position.x -= speed; blueShip.rotation.y = -Math.PI/2; }
+    if (keys['d']) { blueShip.position.x += speed; blueShip.rotation.y = Math.PI/2; }
+    
+    // 红舰AI（缓慢接近）
+    const dx = blueShip.position.x - redShip.position.x;
+    const dz = blueShip.position.z - redShip.position.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist > 200) {
+        redShip.position.x += dx/dist * 1;
+        redShip.position.z += dz/dist * 1;
+    }
+    
+    // 更新导弹
+    for (let i = missiles.length-1; i >= 0; i--) {
+        const m = missiles[i];
+        const d = m.userData;
+        d.p += 0.02;
+        
+        const curve = Math.sin(d.p * Math.PI) * 50;  // 导弹曲线
+        m.position.x = d.from.x + (d.to.x - d.from.x) * d.p;
+        m.position.y = d.from.y + 30 + curve;
+        m.position.z = d.from.z + (d.to.z - d.from.z) * d.p;
+        
+        if (d.p >= 1) {
+            // 命中红舰
+            scene.remove(m);
+            missiles.splice(i, 1);
+            // 爆炸效果
+            createExplosion(d.to.x, d.to.z);
+        }
+    }
+    
+    // 海面波浪
+    animateWaves();
+    
+    // 船体随波浪浮动
+    blueShip.position.y = Math.sin(waveTime + blueShip.position.x * 0.02) * 1;
+    redShip.position.y = Math.sin(waveTime + redShip.position.x * 0.02) * 1;
+    blueShip.rotation.z = Math.cos(waveTime) * 0.02;
+    redShip.rotation.z = Math.cos(waveTime) * 0.02;
+    
+    // 相机
+    if (camMode === 1) {
+        camera.position.set(
+            blueShip.position.x + camDist * Math.sin(camYaw) * Math.cos(camPitch),
+            blueShip.position.y + camDist * Math.sin(camPitch),
+            blueShip.position.z + camDist * Math.cos(camYaw) * Math.cos(camPitch)
+        );
+        camera.lookAt(blueShip.position.x, 10, blueShip.position.z);
+    } else {
+        camera.position.set(500, 400, 500);
+        camera.lookAt(400, 0, 400);
+    }
+    
+    // HUD
+    document.getElementById('hud').innerHTML = 
+        `<b>⚓ 海战推演</b><br>` +
+        `<span style="color:#0cf">蓝方055: (${blueShip.position.x|0}, ${blueShip.position.z|0})</span><br>` +
+        `<span style="color:#f44">红方伯克: (${redShip.position.x|0}, ${redShip.position.z|0})</span><br>` +
+        `距离: ${dist|0}m | 导弹: ${missiles.length}`;
+}
+
+// 爆炸粒子
+function createExplosion(x, z) {
+    for (let i = 0; i < 20; i++) {
+        const particle = new THREE.Mesh(
+            new THREE.SphereGeometry(3, 8, 8),
+            new THREE.MeshBasicMaterial({color: Math.random() > 0.5 ? 0xff4400 : 0xffcc00})
+        );
+        particle.position.set(x, 20, z);
+        particle.userData = {vx: (Math.random()-0.5)*20, vy: Math.random()*30, vz: (Math.random()-0.5)*20, life: 1};
+        scene.add(particle);
+        // 自动移除
+        setTimeout(() => scene.remove(particle), 1000);
+    }
+}
+
+// ============ 渲染循环 ============
+function animate() {
+    requestAnimationFrame(animate);
+    update();
+    renderer.render(scene, camera);
+}
+animate();
+
+// 粒子动画
+setInterval(() => {
+    scene.children.forEach(obj => {
+        if (obj.userData && obj.userData.life !== undefined) {
+            obj.position.x += obj.userData.vx * 0.05;
+            obj.position.y += obj.userData.vy * 0.05;
+            obj.position.z += obj.userData.vz * 0.05;
+            obj.userData.vy -= 0.5;
+            obj.userData.life -= 0.05;
+            if (obj.userData.life <= 0) scene.remove(obj);
+        }
+    });
+}, 50);
+</script>
+</body>
+</html>

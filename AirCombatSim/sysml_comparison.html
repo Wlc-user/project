@@ -1,0 +1,93 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>SysML V1 vs V2 + HarmonySE</title>
+<style>
+body { background:#0a0e17; color:#e0e0e0; font-family:Consolas; padding:20px; }
+h1 { color:#00ff88; }
+.card { background:#111827; border-radius:8px; padding:15px; margin:10px 0; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th { background:#1a2332; color:#00ccff; padding:6px; text-align:left; }
+td { padding:5px; border-bottom:1px solid #1a2332; }
+</style>
+</head>
+<body>
+<h1>📊 SysML V1 vs V2 vs HarmonySE</h1>
+
+<div class="card">
+<h2>一、SysML V1 vs V2 核心区别</h2>
+<table>
+<tr><th>维度</th><th>V1（2007）</th><th>V2（2023）</th></tr>
+<tr><td>图类型</td><td>9种图</td><td>8种图（合并重构）</td></tr>
+<tr><td>语法</td><td>UML2扩展</td><td>全新基于KERML</td></tr>
+<tr><td>文本表示</td><td>仅图形</td><td>图形+文本双表示</td></tr>
+<tr><td>模型交换</td><td>XMI（复杂）</td><td>JSON/标准API</td></tr>
+<tr><td>需求追溯</td><td>手动链接</td><td>内置追溯关系</td></tr>
+<tr><td>变体管理</td><td>弱</td><td>内置变体配置</td></tr>
+<tr><td>分析能力</td><td>需外部工具</td><td>内置分析API</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>二、V1的9种图 vs V2的8种图</h2>
+<table>
+<tr><th>V1图类型</th><th>分类</th><th>V2变化</th></tr>
+<tr><td>需求图(REQ)</td><td>需求</td><td>保留+增强</td></tr>
+<tr><td>用例图(UC)</td><td>需求</td><td>保留</td></tr>
+<tr><td>块定义图(BDD)</td><td>结构</td><td>保留+简化</td></tr>
+<tr><td>内部块图(IBD)</td><td>结构</td><td>合并为块图</td></tr>
+<tr><td>参数图(PAR)</td><td>结构</td><td>保留+分析集成</td></tr>
+<tr><td>包图(PKG)</td><td>结构</td><td>保留</td></tr>
+<tr><td>活动图(ACT)</td><td>行为</td><td>保留+动作语言</td></tr>
+<tr><td>序列图(SD)</td><td>行为</td><td>保留</td></tr>
+<tr><td>状态机图(STM)</td><td>行为</td><td>保留</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>三、HarmonySE 方法</h2>
+<table>
+<tr><th>阶段</th><th>内容</th><th>输出</th></tr>
+<tr><td>1.需求分析</td><td>识别利益相关者需求</td><td>需求规格</td></tr>
+<tr><td>2.系统功能分析</td><td>功能分解+用例</td><td>功能架构</td></tr>
+<tr><td>3.设计综合</td><td>逻辑架构+物理架构</td><td>架构模型</td></tr>
+<tr><td>4.验证确认</td><td>仿真+测试</td><td>验证报告</td></tr>
+</table>
+<p>核心：<b>RFLP</b>（Requirement-Functional-Logical-Physical）+ 持续验证</p>
+</div>
+
+<div class="card">
+<h2>四、MagicGrid vs HarmonySE</h2>
+<table>
+<tr><th>维度</th><th>HarmonySE</th><th>MagicGrid</th></tr>
+<tr><td>来源</td><td>IBM</td><td>No Magic/Dassault</td></tr>
+<tr><td>图类型侧重</td><td>功能流+状态机</td><td>四象限网格(需求/行为/结构/参数)</td></tr>
+<tr><td>应用</td><td>嵌入式系统</td><td>通用系统</td></tr>
+<tr><td>工具</td><td>Rhapsody</td><td>MagicDraw/Cameo</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>五、方法论对比</h2>
+<table>
+<tr><th>方法</th><th>核心思想</th><th>适用</th></tr>
+<tr><td>HarmonySE</td><td>RFLP+验证闭环</td><td>嵌入式/航空航天</td></tr>
+<tr><td>MagicGrid</td><td>四象限网格</td><td>通用系统工程</td></tr>
+<tr><td>OOSEM</td><td>面向对象</td><td>软件密集系统</td></tr>
+<tr><td>ARCADIA</td><td>架构驱动</td><td>复杂系统(Capella)</td></tr>
+<tr><td>你的实践</td><td>RFLP简化+代码验证</td><td>快速原型</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>六、你的项目对应</h2>
+<table>
+<tr><th>HarmonySE阶段</th><th>你的实现</th></tr>
+<tr><td>需求分析</td><td>验证报告中的需求定义</td></tr>
+<tr><td>功能分析</td><td>接口定义(Step/Calculate/Update)</td></tr>
+<tr><td>设计综合</td><td>模块划分(Flight/Aero/Electric)</td></tr>
+<tr><td>验证确认</td><td>误差对比+证据链</td></tr>
+</table>
+</div>
+</body>
+</html>

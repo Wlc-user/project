@@ -1,0 +1,10 @@
+<linker>
+  <!-- 保留 ControlInput / FlightState / AeroParams 的所有字段，供 MemoryMappedFile 序列化使用 -->
+  <assembly fullname="AeroSim">
+    <type fullname="Aero.Sim.ControlInput" Preserve="All" />
+    <type fullname="Aero.Sim.FlightState" Preserve="All" />
+    <type fullname="Aero.AeroParams" Preserve="All" />
+    <type fullname="Aero.AeroState" Preserve="All" />
+    <type fullname="Aero.AeroForces" Preserve="All" />
+  </assembly>
+</linker>

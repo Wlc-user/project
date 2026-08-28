@@ -1,0 +1,130 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>时空一致性分析</title>
+<style>
+body { background:#0a0e17; color:#e0e0e0; font-family:Consolas; padding:20px; }
+h1 { color:#00ff88; text-align:center; }
+.card { background:#111827; border-radius:8px; padding:15px; margin:10px 0; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th { background:#1a2332; color:#00ccff; padding:6px; text-align:left; }
+td { padding:5px; border-bottom:1px solid #1a2332; }
+.highlight { color:#ffcc00; }
+</style>
+</head>
+<body>
+<h1>🕐 时空一致性 - 观测者测度分析</h1>
+
+<div class="card">
+<h2>一、参考系与测度对应</h2>
+<table>
+<tr><th>你的推演元素</th><th>时空对应</th><th>数学本质</th></tr>
+<tr><td>全局视角</td><td>绝对参考系</td><td>全局坐标(X,Y,Z)</td></tr>
+<tr><td>蓝方视角</td><td>蓝方参考系</td><td>相对坐标(ΔX,ΔY,ΔZ)</td></tr>
+<tr><td>回合数</td><td>时间坐标</td><td>离散时间步</td></tr>
+<tr><td>探测距离</td><td>光锥/信息边界</td><td>因果可达范围</td></tr>
+<tr><td>置信度</td><td>测量误差</td><td>不确定性原理</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>二、信息传播延迟 → 同时性相对</h2>
+<table>
+<tr><th>场景</th><th>蓝方看到</th><th>实际</th><th>差异</th></tr>
+<tr><td>红方在t=0移动</td><td>红方仍在原位置</td><td>红方已移动</td><td class="highlight">信息延迟</td></tr>
+<tr><td>红方在t=1发射</td><td>蓝方不知道</td><td>导弹已在飞</td><td class="highlight">因果盲区</td></tr>
+<tr><td>红方被击落</td><td>蓝方以为还在</td><td>已消失</td><td class="highlight">状态不同步</td></tr>
+</table>
+<p>→ 每个观察者的"现在"取决于信息到达时间，类似相对论同时性</p>
+</div>
+
+<div class="card">
+<h2>三、时空图（光锥模拟）</h2>
+<canvas id="spacetime" height="300"></canvas>
+<p style="font-size:11px;color:#888;">横轴=空间距离，纵轴=时间。光锥=信息可达范围。光锥外=不可观测。</p>
+</div>
+
+<div class="card">
+<h2>四、你的推演中的测度体系</h2>
+<table>
+<tr><th>测度类型</th><th>变量</th><th>单位</th><th>对应物理量</th></tr>
+<tr><td>空间测度</td><td>X,Y,Z</td><td>km</td><td>位置</td></tr>
+<tr><td>时间测度</td><td>回合数</td><td>turn</td><td>时间</td></tr>
+<tr><td>能量测度</td><td>高度+速度²</td><td>J/kg</td><td>能量</td></tr>
+<tr><td>信息测度</td><td>置信度</td><td>0-1</td><td>熵/不确定性</td></tr>
+<tr><td>效能测度</td><td>胜率</td><td>%</td><td>概率</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>五、分布式仿真时空一致性</h2>
+<table>
+<tr><th>一致性问题</th><th>你的推演对应</th><th>解决方法</th></tr>
+<tr><td>时间同步</td><td>回合制同步</td><td>固定步长</td></tr>
+<tr><td>空间一致</td><td>全局坐标</td><td>统一参考系</td></tr>
+<tr><td>因果一致</td><td>探测→攻击顺序</td><td>事件排序</td></tr>
+<tr><td>视界一致</td><td>每个单位看到的不同</td><td>多视角防重叠</td></tr>
+</table>
+</div>
+
+<script>
+// 时空图
+const canvas = document.getElementById('spacetime');
+const ctx = canvas.getContext('2d');
+canvas.width = canvas.parentElement.clientWidth - 30;
+canvas.height = 300;
+
+// 绘制时空图
+const W = canvas.width, H = canvas.height;
+const centerX = W/2;
+
+// 光锥
+ctx.fillStyle = 'rgba(0,255,136,0.15)';
+ctx.beginPath();
+ctx.moveTo(centerX, H-50);
+ctx.lineTo(centerX-150, 20);
+ctx.lineTo(centerX+150, 20);
+ctx.closePath();
+ctx.fill();
+
+// 光锥边界
+ctx.strokeStyle = '#00ff88';
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(centerX, H-50);
+ctx.lineTo(centerX-150, 20);
+ctx.stroke();
+ctx.beginPath();
+ctx.moveTo(centerX, H-50);
+ctx.lineTo(centerX+150, 20);
+ctx.stroke();
+
+// 轴
+ctx.strokeStyle = '#666';
+ctx.beginPath(); ctx.moveTo(0, H-50); ctx.lineTo(W, H-50); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(centerX, 0); ctx.lineTo(centerX, H); ctx.stroke();
+
+// 标签
+ctx.fillStyle = '#00ff88';
+ctx.font = '12px Consolas';
+ctx.fillText('光锥内=可观测', 30, 40);
+ctx.fillText('光锥外=不可观测', centerX+160, 40);
+ctx.fillText('空间→', W-60, H-30);
+ctx.fillText('时间↑', centerX+5, 15);
+
+// 事件点
+const events = [
+    {x: centerX-80, y: H-100, label: '红方移动', color: '#ff4444'},
+    {x: centerX-30, y: H-150, label: '蓝方发现', color: '#00ccff'},
+    {x: centerX+60, y: H-120, label: '导弹发射', color: '#ffcc00'},
+    {x: centerX+100, y: H-80, label: '命中', color: '#00ff88'}
+];
+
+events.forEach(e => {
+    ctx.fillStyle = e.color;
+    ctx.beginPath(); ctx.arc(e.x, e.y, 5, 0, 7); ctx.fill();
+    ctx.fillText(e.label, e.x+8, e.y-5);
+});
+</script>
+</body>
+</html>

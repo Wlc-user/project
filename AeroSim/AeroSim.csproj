@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AssemblyName>AeroSim</AssemblyName>
+    <RootNamespace>Aero.Sim</RootNamespace>
+    <!-- NativeAOT 可在发布时启用以减少 GC 抖动，开发期用 JIT 便于调试 -->
+    <!-- 用 -p:PublishAot=true 切到真 AOT（需 Windows 11 SDK + VS 2022 BuildTools） -->
+    <PublishAot Condition="'$(PublishAot)' == ''">false</PublishAot>
+    <PublishReadyToRun Condition="'$(PublishReadyToRun)' == ''">true</PublishReadyToRun>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <StripSymbols Condition="'$(PublishAot)' == 'true'">true</StripSymbols>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- NativeAOT 时保留结构体所有字段，供 MemoryMappedFile 序列化 -->
+    <TrimmerRootDescriptor Include="aerosim.roots.xml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 直接链接 AeroCore 与共享协议，保证算法核心是同一份代码 -->
+    <Compile Include="..\AeroCore.cs" Link="AeroCore.cs" />
+    <Compile Include="..\MotionPlatform.cs" Link="MotionPlatform.cs" />
+    <Compile Include="..\Sim\FlightState.cs" Link="Sim\FlightState.cs" />
+    <Compile Include="..\Sim\UnityEngineShim.cs" Link="Sim\UnityEngineShim.cs" />
+  </ItemGroup>
+
+</Project>

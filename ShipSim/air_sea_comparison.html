@@ -1,0 +1,77 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>空战 vs 船舶 差距可视化</title>
+<style>
+body { background:#0a0e17; color:#e0e0e0; font-family:Consolas; padding:20px; }
+h1 { color:#00ff88; }
+.card { background:#111827; border-radius:8px; padding:15px; margin:10px 0; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th { background:#1a2332; color:#00ccff; padding:6px; }
+td { padding:5px; border-bottom:1px solid #1a2332; text-align:center; }
+.air { color:#00ccff; }
+.sea { color:#ff8844; }
+.same { color:#00ff88; }
+.gap { color:#ffcc00; }
+</style>
+</head>
+<body>
+<h1>✈ 空战 vs ⚓ 船舶 量纲差距</h1>
+
+<div class="card">
+<h2>一、无量纲数对比</h2>
+<table>
+<tr><th>维度</th><th class="air">空战</th><th class="sea">船舶</th><th>差距</th></tr>
+<tr><td>速度效应</td><td class="air">马赫数M = v/a<br>(a=340m/s)</td><td class="sea">傅汝德数Fr = v/√(gL)<br>(√(gL)=38m/s)</td><td class="gap">波速不同<br>8.9倍</td></tr>
+<tr><td>粘性效应</td><td class="air">Re = ρvL/μ<br>ρ=1.225, μ=1.8e-5</td><td class="sea">Re = ρvL/μ<br>ρ=1025, μ=1.1e-3</td><td class="gap">密度×837<br>粘性×61</td></tr>
+<tr><td>载荷</td><td class="air">CL = L/(½ρv²S)<br>ρ=1.225</td><td class="sea">CF = F/(½ρv²S)<br>ρ=1025</td><td class="gap">动压×837</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>二、典型值对比</h2>
+<table>
+<tr><th>参数</th><th class="air">F-22</th><th class="sea">055驱逐舰</th><th>差距</th></tr>
+<tr><td>速度</td><td class="air">670 m/s (M=2)</td><td class="sea">15 m/s (Fr=0.4)</td><td class="gap">44倍</td></tr>
+<tr><td>雷诺数</td><td class="air">4.7×10⁷</td><td class="sea">2.0×10⁹</td><td class="gap">43倍</td></tr>
+<tr><td>质量</td><td class="air">25吨</td><td class="sea">13000吨</td><td class="gap">520倍</td></tr>
+<tr><td>功率</td><td class="air">2×156kN推力</td><td class="sea">30MW推进</td><td class="gap">不同量纲</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>三、物理差异对比</h2>
+<table>
+<tr><th>现象</th><th class="air">空战</th><th class="sea">船舶</th><th>共通？</th></tr>
+<tr><td>阻力</td><td class="air">激波+诱导+摩擦</td><td class="sea">兴波+摩擦+粘压</td><td class="same">都是速度函数</td></tr>
+<tr><td>临界现象</td><td class="air">M=1音障</td><td class="sea">Fr=0.4兴波峰值</td><td class="same">都有临界点</td></tr>
+<tr><td>控制力</td><td class="air">舵面（空气）</td><td class="sea">舵（水）</td><td class="same">同原理</td></tr>
+<tr><td>环境密度</td><td class="air">1.225 kg/m³</td><td class="sea">1025 kg/m³</td><td class="gap">837倍</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>四、你的框架覆盖度</h2>
+<table>
+<tr><th>模块</th><th class="air">空战完成度</th><th class="sea">船舶完成度</th><th>差距</th></tr>
+<tr><td>物理引擎</td><td class="air">90%（6-DOF+RK4）</td><td class="sea">60%（简化2D）</td><td class="gap">-30%</td></tr>
+<tr><td>气动/水动</td><td class="air">80%（DATCOM）</td><td class="sea">50%（简化阻力）</td><td class="gap">-30%</td></tr>
+<tr><td>决策</td><td class="air">70%（状态机）</td><td class="sea">40%（简化避碰）</td><td class="gap">-30%</td></tr>
+<tr><td>推演</td><td class="air">85%（蒙特卡洛）</td><td class="sea">60%（简单对抗）</td><td class="gap">-25%</td></tr>
+<tr><td>可视化</td><td class="air">70%（HTML3D）</td><td class="sea">50%（基础3D）</td><td class="gap">-20%</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>五、迁移工作量</h2>
+<table>
+<tr><th>项目</th><th>可复用</th><th>需修改</th><th>需新建</th></tr>
+<tr><td>RK4积分器</td><td class="same">100%</td><td>-</td><td>-</td></tr>
+<tr><td>状态机框架</td><td class="same">80%</td><td>20%（船舶状态）</td><td>-</td></tr>
+<tr><td>物理公式</td><td>30%</td><td class="gap">70%（气动→水动）</td><td>-</td></tr>
+<tr><td>环境模型</td><td>20%</td><td class="gap">80%（大气→海洋）</td><td>-</td></tr>
+<tr><td>可视化</td><td class="same">60%</td><td>40%（海面渲染）</td><td>-</td></tr>
+</table>
+</div>
+</body>
+</html>

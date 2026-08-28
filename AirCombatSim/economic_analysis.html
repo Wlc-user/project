@@ -1,0 +1,92 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>经济效益转换分析</title>
+<style>
+body { background:#0a0e17; color:#e0e0e0; font-family:Consolas; padding:20px; }
+h1 { color:#00ff88; }
+.card { background:#111827; border-radius:8px; padding:15px; margin:10px 0; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th { background:#1a2332; color:#00ccff; padding:6px; }
+td { padding:5px; border-bottom:1px solid #1a2332; text-align:center; }
+.good { color:#00ff88; }
+.bad { color:#ff4444; }
+.warn { color:#ffcc00; }
+</style>
+</head>
+<body>
+<h1>💰 推演结果 → 经济效益转换</h1>
+
+<div class="card">
+<h2>一、装备升级的性价比分析</h2>
+<table>
+<tr><th>改进项</th><th>预计成本</th><th>胜率提升</th><th>性价比</th><th>优先级</th></tr>
+<tr><td>低空突防战术</td><td>$0（训练）</td><td class="good">+15%</td><td class="good">∞</td><td>1</td></tr>
+<tr><td>诱饵战术</td><td>$0（训练）</td><td class="good">+20%</td><td class="good">∞</td><td>1</td></tr>
+<tr><td>降低RCS</td><td>$10M/架</td><td class="good">+25%</td><td class="warn">$400K/百分点</td><td>2</td></tr>
+<tr><td>雷达升级</td><td>$5M/架</td><td class="warn">+12%</td><td class="warn">$417K/百分点</td><td>3</td></tr>
+<tr><td>导弹增程</td><td>$3M/架</td><td class="warn">+18%</td><td class="warn">$167K/百分点</td><td>3</td></tr>
+</table>
+<p class="good">💡 结论：先练战术（免费），再改装备（花钱）</p>
+</div>
+
+<div class="card">
+<h2>二、成本-效益曲线</h2>
+<canvas id="costBenefit" height="250"></canvas>
+</div>
+
+<div class="card">
+<h2>三、生命周期经济性</h2>
+<table>
+<tr><th>成本项</th><th>F-22</th><th>Su-57</th><th>比值</th></tr>
+<tr><td>单价</td><td>$350M</td><td>$50M</td><td class="bad">7:1</td></tr>
+<tr><td>飞行小时成本</td><td>$60K/h</td><td>$20K/h</td><td class="bad">3:1</td></tr>
+<tr><td>年维护费</td><td>$10M</td><td>$2M</td><td class="bad">5:1</td></tr>
+<tr><td>20年总成本</td><td>$550M</td><td>$90M</td><td class="bad">6:1</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>四、ROI分析（花多少钱买多少胜率）</h2>
+<table>
+<tr><th>策略</th><th>投入</th><th>胜率</th><th>ROI</th></tr>
+<tr><td>不改</td><td>$0</td><td>10%</td><td>-</td></tr>
+<tr><td>只练战术</td><td>$1M训练费</td><td>45%</td><td class="good">+35%胜率/$1M</td></tr>
+<tr><td>战术+RCS</td><td>$11M</td><td>70%</td><td class="good">+60%胜率/$11M</td></tr>
+<tr><td>全升级</td><td>$50M</td><td>85%</td><td class="warn">+75%胜率/$50M</td></tr>
+</table>
+<p class="warn">⚠️ 边际效益递减：越到后面，每花$1M换来的胜率越少</p>
+</div>
+
+<div class="card">
+<h2>五、军费决策建议</h2>
+<table>
+<tr><th>预算有限时</th><th>建议</th></tr>
+<tr><td>$1M</td><td class="good">只练战术（+35%胜率）</td></tr>
+<tr><td>$10M</td><td class="good">战术+降RCS（+60%胜率）</td></tr>
+<tr><td>$50M</td><td class="warn">全升级（+75%胜率，但边际效益低）</td></tr>
+</table>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+new Chart(document.getElementById('costBenefit'), {
+    type: 'scatter',
+    data: {
+        datasets: [
+            { label: '性价比曲线', data: [
+                {x:0, y:10}, {x:1, y:45}, {x:11, y:70}, {x:50, y:85}
+            ], borderColor:'#00ff88', showLine:true, fill:false }
+        ]
+    },
+    options: {
+        plugins: { legend: { labels: { color:'#fff' } } },
+        scales: {
+            x: { title:{text:'投入($M)', color:'#fff'}, ticks:{color:'#fff'} },
+            y: { title:{text:'胜率(%)', color:'#fff'}, ticks:{color:'#fff'} }
+        }
+    }
+});
+</script>
+</body>
+</html>

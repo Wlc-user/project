@@ -1,0 +1,125 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>AeroWargame</title>
+<style>
+body { background:#0a0e17; color:#eee; font-family:Consolas; padding:30px; }
+h1 { color:#00ff88; }
+.box { background:#111827; border-radius:8px; padding:20px; margin:15px 0; }
+select { background:#1a2332; color:#fff; padding:10px; border-radius:5px; border:1px solid #333; width:200px; }
+.btn { background:#00ff88; color:#000; padding:10px 25px; border:none; border-radius:5px; cursor:pointer; font-weight:bold; font-size:14px; }
+.result { font-size:24px; font-weight:bold; margin:15px 0; }
+table { width:100%; border-collapse:collapse; font-size:12px; margin:10px 0; }
+th { background:#1a2332; color:#00ccff; padding:6px; text-align:left; }
+td { padding:5px; border-bottom:1px solid #1a2332; }
+</style>
+</head>
+<body>
+<h1>⚔ AeroWargame 装备效能推演</h1>
+
+<div class="box">
+    <label>蓝方装备: </label>
+    <select id="blueSelect">
+        <option value="f22">F-22 (隐身/雷达强)</option>
+        <option value="f16">F-16 (机动/便宜)</option>
+        <option value="f15">F-15 (雷达/高速)</option>
+        <option value="j20">J-20 (隐身/远程)</option>
+        <option value="j10c">J-10C (机动/雷达)</option>
+    </select>
+</div>
+
+<div class="box">
+    <label>红方装备: </label>
+    <select id="redSelect">
+        <option value="su27">Su-27 (机动/大RCS)</option>
+        <option value="su35">Su-35 (矢量/载弹)</option>
+        <option value="su57">Su-57 (准隐身)</option>
+        <option value="mig29">MiG-29 (轻/短程)</option>
+    </select>
+</div>
+
+<button class="btn" onclick="runWargame()">开始推演</button>
+
+<div class="box">
+    <div class="result" id="resultText">选择装备后点击"开始推演"</div>
+    <table id="resultTable" style="display:none;">
+        <tr><th>参数</th><th>蓝方</th><th>红方</th></tr>
+    </table>
+</div>
+
+<script>
+var aircraftData = {
+    f22:  {name:'F-22', speed:670, rcs:0.0001, turn:20, radar:200, missiles:8},
+    f16:  {name:'F-16', speed:590, rcs:3.0, turn:18, radar:80, missiles:6},
+    f15:  {name:'F-15', speed:660, rcs:10, turn:15, radar:100, missiles:8},
+    j20:  {name:'J-20', speed:600, rcs:0.001, turn:18, radar:180, missiles:6},
+    j10c: {name:'J-10C', speed:550, rcs:1.0, turn:19, radar:90, missiles:4},
+    su27: {name:'Su-27', speed:620, rcs:15, turn:22, radar:90, missiles:8},
+    su35: {name:'Su-35', speed:550, rcs:10, turn:23, radar:120, missiles:10},
+    su57: {name:'Su-57', speed:550, rcs:0.1, turn:21, radar:150, missiles:6},
+    mig29:{name:'MiG-29', speed:580, rcs:5, turn:22, radar:70, missiles:4}
+};
+
+function runWargame() {
+    var blueKey = document.getElementById('blueSelect').value;
+    var redKey = document.getElementById('redSelect').value;
+    var blue = aircraftData[blueKey];
+    var red = aircraftData[redKey];
+    
+    var blueWins = 0;
+    var redWins = 0;
+    var iterations = 1000;
+    
+    for (var i = 0; i < iterations; i++) {
+        var blueScore = 0;
+        var redScore = 0;
+        
+        // 隐身
+        blueScore += (1 - Math.log(blue.rcs + 0.0001) / Math.log(0.0001)) * 0.4;
+        redScore += (1 - Math.log(red.rcs + 0.0001) / Math.log(0.0001)) * 0.4;
+        
+        // 雷达
+        blueScore += blue.radar / 300 * 0.25;
+        redScore += red.radar / 300 * 0.25;
+        
+        // 速度
+        blueScore += blue.speed / 700 * 0.15;
+        redScore += red.speed / 700 * 0.15;
+        
+        // 转弯
+        blueScore += blue.turn / 25 * 0.1;
+        redScore += red.turn / 25 * 0.1;
+        
+        // 弹药
+        blueScore += blue.missiles / 12 * 0.1;
+        redScore += red.missiles / 12 * 0.1;
+        
+        // 随机
+        blueScore += (Math.random() - 0.5) * 0.2;
+        redScore += (Math.random() - 0.5) * 0.2;
+        
+        if (blueScore > redScore) blueWins++;
+        else redWins++;
+    }
+    
+    var blueRate = (blueWins / iterations * 100).toFixed(1);
+    var redRate = (redWins / iterations * 100).toFixed(1);
+    
+    document.getElementById('resultText').innerHTML = 
+        '<span style="color:#0cf">' + blue.name + ' ' + blueRate + '%</span>' +
+        ' vs ' +
+        '<span style="color:#f44">' + red.name + ' ' + redRate + '%</span>';
+    
+    var table = document.getElementById('resultTable');
+    table.style.display = 'table';
+    table.innerHTML = 
+        '<tr><th>参数</th><th>' + blue.name + '</th><th>' + red.name + '</th></tr>' +
+        '<tr><td>速度</td><td>' + blue.speed + 'm/s</td><td>' + red.speed + 'm/s</td></tr>' +
+        '<tr><td>RCS</td><td>' + blue.rcs + '</td><td>' + red.rcs + '</td></tr>' +
+        '<tr><td>转弯率</td><td>' + blue.turn + '°/s</td><td>' + red.turn + '°/s</td></tr>' +
+        '<tr><td>雷达</td><td>' + blue.radar + 'km</td><td>' + red.radar + 'km</td></tr>' +
+        '<tr><td>弹药</td><td>' + blue.missiles + '枚</td><td>' + red.missiles + '枚</td></tr>';
+}
+</script>
+</body>
+</html>

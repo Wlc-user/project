@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "AeroLine (产线数据源)": {
+      "commandName": "Project",
+      "workingDirectory": ".",
+      "applicationUrl": "",
+      "launchBrowser": false,
+      "console": "internalConsole",
+      "commandLineArgs": "127.0.0.1 5010"
+    }
+  }
+}

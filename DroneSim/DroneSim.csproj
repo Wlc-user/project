@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AssemblyName>DroneSim</AssemblyName>
+    <RootNamespace>DroneSim</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="Framework\**\*.cs" />
+    <Compile Include="Scenarios\*.cs" />
+    <Compile Include="Algorithms\*.cs" />
+    <Compile Include="Core\*.cs" />
+    <Compile Include="Equipment\*.cs" />
+    <Compile Include="..\Sim\UnityEngineShim.cs" Link="Sim\UnityEngineShim.cs" />
+  </ItemGroup>
+</Project>

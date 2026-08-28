@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AssemblyName>DjiSim</AssemblyName>
+    <RootNamespace>Aero.DjiSim</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\DroneCore.cs" Link="DroneCore.cs" />
+        <Compile Include="..\DjiFlightController.cs" Link="DjiFlightController.cs" />
+    <Compile Include="..\Sim\FlightState.cs" Link="Sim\FlightState.cs" />
+    <Compile Include="..\Sim\UnityEngineShim.cs" Link="Sim\UnityEngineShim.cs" />
+  </ItemGroup>
+
+</Project>

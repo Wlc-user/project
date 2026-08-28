@@ -1,0 +1,272 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>AeroSim - MBSE驱动原型</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#0a0e17; color:#e0e0e0; font-family:Consolas; display:flex; height:100vh; }
+.sidebar { width:300px; background:#111827; padding:15px; overflow-y:auto; }
+.main { flex:1; display:flex; flex-direction:column; padding:10px; }
+h2 { color:#00ff88; font-size:15px; margin-bottom:10px; }
+h3 { color:#00ccff; font-size:12px; margin:10px 0 5px; }
+select, input { background:#1a2332; color:#fff; border:1px solid #333; padding:5px; border-radius:4px; width:100%; margin:2px 0; font-size:11px; }
+button { background:#00ff88; color:#000; border:none; padding:8px; border-radius:5px; cursor:pointer; font-weight:bold; width:100%; margin:5px 0; font-size:12px; }
+.model-btn { background:#1a2332; color:#ccc; border:1px solid #333; padding:8px; border-radius:5px; cursor:pointer; width:100%; margin:3px 0; font-size:11px; text-align:left; }
+.model-btn.active { border-color:#00ff88; color:#00ff88; background:#0a1a0a; }
+#canvas { flex:1; background:#0a0e17; border-radius:8px; }
+#status { background:#111827; border-radius:8px; padding:10px; margin-top:5px; font-size:11px; min-height:100px; overflow-y:auto; }
+.stage-badge { display:inline-block; padding:3px 8px; border-radius:10px; font-size:10px; margin:2px; }
+.stage-active { background:#00ff88; color:#000; }
+.stage-pending { background:#333; color:#888; }
+</style>
+</head>
+<body>
+<div class="sidebar">
+    <h2>🔧 MBSE装备模型选择</h2>
+    
+    <h3>蓝方装备模型</h3>
+    <div class="model-btn active" onclick="selectModel('blue','f22')">
+        <b>F-22 Raptor</b><br>
+        <small>RCS:0.0001 | 推重比:1.26 | 9g</small>
+    </div>
+    <div class="model-btn" onclick="selectModel('blue','f35')">
+        <b>F-35 Lightning</b><br>
+        <small>RCS:0.001 | 推重比:1.0 | 9g</small>
+    </div>
+    <div class="model-btn" onclick="selectModel('blue','custom')">
+        <b>自定义模型</b><br>
+        <small>手动输入全部参数</small>
+    </div>
+    
+    <h3>红方装备模型</h3>
+    <div class="model-btn" onclick="selectModel('red','su57')">
+        <b>Su-57</b><br>
+        <small>RCS:0.1 | 推重比:1.0 | 9g</small>
+    </div>
+    <div class="model-btn" onclick="selectModel('red','j20')">
+        <b>J-20</b><br>
+        <small>RCS:0.001 | 推重比:1.0 | 9g</small>
+    </div>
+    
+    <h3>任务想定</h3>
+    <select>
+        <option>超视距空战(BVR)</option>
+        <option>近距格斗(WVR)</option>
+        <option>侦察巡逻</option>
+        <option>拦截任务</option>
+    </select>
+    
+    <h3>环境模型</h3>
+    <select>
+        <option>标准大气(ISA)</option>
+        <option>高空稀薄</option>
+        <option>低空突防</option>
+    </select>
+    
+    <button onclick="startFullLifecycle()">🚀 启动全生命周期推演</button>
+</div>
+
+<div class="main">
+    <div id="stages" style="display:flex;gap:5px;flex-wrap:wrap;"></div>
+    <canvas id="canvas"></canvas>
+    <div id="status"></div>
+</div>
+
+<script>
+// ============ MBSE装备模型库 ============
+const modelLibrary = {
+    f22: {
+        name: 'F-22', rcs: 0.0001, twr: 1.26, maxG: 9,
+        maxSpeed: 670, ceiling: 20000, missiles: 8,
+        engine: 'F119-PW-100', thrust: 156,
+        radar: 'APG-77', radarPower: 250,
+        lifeStages: ['停放','滑行','起飞','爬升','巡航','交战','返航','进近','着陆']
+    },
+    f35: {
+        name: 'F-35', rcs: 0.001, twr: 1.0, maxG: 9,
+        maxSpeed: 550, ceiling: 15000, missiles: 4,
+        engine: 'F135', thrust: 191,
+        radar: 'APG-81', radarPower: 220,
+        lifeStages: ['停放','滑行','起飞','爬升','巡航','交战','返航','进近','着陆']
+    },
+    su57: {
+        name: 'Su-57', rcs: 0.1, twr: 1.0, maxG: 9,
+        maxSpeed: 550, ceiling: 20000, missiles: 6,
+        engine: 'AL-41F', thrust: 147,
+        radar: 'N036', radarPower: 200,
+        lifeStages: ['停放','滑行','起飞','爬升','巡航','交战','返航','进近','着陆']
+    },
+    j20: {
+        name: 'J-20', rcs: 0.001, twr: 1.0, maxG: 9,
+        maxSpeed: 600, ceiling: 18000, missiles: 6,
+        engine: 'WS-15', thrust: 140,
+        radar: 'Type-1475', radarPower: 220,
+        lifeStages: ['停放','滑行','起飞','爬升','巡航','交战','返航','进近','着陆']
+    }
+};
+
+let blueModel = 'f22';
+let redModel = 'su57';
+
+function selectModel(side, model) {
+    if (side === 'blue') blueModel = model;
+    else redModel = model;
+    
+    document.querySelectorAll('.model-btn').forEach(btn => btn.classList.remove('active'));
+    event.target.classList.add('active');
+    addLog(`${side === 'blue' ? '蓝方' : '红方'}选择: ${modelLibrary[model]?.name || '自定义'}`);
+}
+
+// ============ 全生命周期推演 ============
+const stages = ['停放','滑行','起飞','爬升','巡航','交战','返航','进近','着陆'];
+let currentStage = 0;
+let aircraft = { x: 100, y: 400, alt: 0, speed: 0, stage: '停放' };
+
+function startFullLifecycle() {
+    currentStage = 0;
+    aircraft = { x: 100, y: 400, alt: 0, speed: 0, stage: '停放' };
+    addLog(`════ 全生命周期推演开始 ════`);
+    addLog(`蓝方: ${modelLibrary[blueModel].name} | 红方: ${modelLibrary[redModel].name}`);
+    addLog(`阶段: 停放 → 滑行 → 起飞 → 爬升 → 巡航 → 交战 → 返航 → 进近 → 着陆`);
+    renderStages();
+    runStage();
+}
+
+function runStage() {
+    if (currentStage >= stages.length) {
+        addLog('✅ 全生命周期推演完成');
+        return;
+    }
+    
+    const stage = stages[currentStage];
+    aircraft.stage = stage;
+    renderStages();
+    addLog(`→ 阶段: ${stage}`);
+    
+    // 模拟每个阶段的飞行参数变化
+    switch(stage) {
+        case '停放': aircraft.alt=0; aircraft.speed=0; break;
+        case '滑行': aircraft.speed=10; break;
+        case '起飞': aircraft.speed=80; aircraft.alt=50; break;
+        case '爬升': aircraft.speed=200; aircraft.alt=2000; break;
+        case '巡航': aircraft.speed=450; aircraft.alt=10000; break;
+        case '交战': aircraft.speed=500; aircraft.alt=8000; break;
+        case '返航': aircraft.speed=300; aircraft.alt=5000; break;
+        case '进近': aircraft.speed=120; aircraft.alt=500; break;
+        case '着陆': aircraft.speed=60; aircraft.alt=0; break;
+    }
+    
+    drawScene();
+    
+    currentStage++;
+    setTimeout(runStage, 800);
+}
+
+function renderStages() {
+    const container = document.getElementById('stages');
+    container.innerHTML = stages.map((s, i) => {
+        const cls = i < currentStage ? 'stage-active' : 
+                    i === currentStage ? 'stage-active' : 'stage-pending';
+        return `<span class="stage-badge ${cls}">${i+1}.${s}</span>`;
+    }).join('');
+}
+
+// ============ 环境绘制 ============
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+    canvas.width = canvas.parentElement.clientWidth - 20;
+    canvas.height = canvas.parentElement.clientHeight - 60;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function drawScene() {
+    const W = canvas.width, H = canvas.height;
+    ctx.fillStyle = '#0a0e17';
+    ctx.fillRect(0, 0, W, H);
+    
+    // 天空渐变
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, H*0.7);
+    skyGrad.addColorStop(0, '#0a0e17');
+    skyGrad.addColorStop(1, '#1a2a3a');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, H*0.7);
+    
+    // 地面
+    ctx.fillStyle = '#1a2a1a';
+    ctx.fillRect(0, H*0.7, W, H*0.3);
+    
+    // 跑道
+    ctx.fillStyle = '#333';
+    ctx.fillRect(W*0.1, H*0.7 - 5, W*0.3, 10);
+    
+    // 飞机位置（高度影响Y）
+    const altScale = H * 0.7 / 20000;
+    const planeX = W * 0.2;
+    const planeY = H * 0.7 - aircraft.alt * altScale;
+    
+    // 高度标尺
+    for (let h = 0; h <= 20000; h += 5000) {
+        const y = H*0.7 - h*altScale;
+        ctx.strokeStyle = 'rgba(100,100,100,0.3)';
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        ctx.fillStyle = '#666';
+        ctx.font = '10px Consolas';
+        ctx.fillText(`${h/1000}km`, 5, y-2);
+    }
+    
+    // 飞机
+    const blue = modelLibrary[blueModel];
+    const red = modelLibrary[redModel];
+    
+    // 蓝方
+    drawPlane(planeX, planeY, '#0cf', blue.name);
+    
+    // 红方（在蓝方右侧）
+    const redX = planeX + W*0.5;
+    const redY = H*0.7 - aircraft.alt * altScale * 0.8;
+    drawPlane(redX, redY, '#f44', red.name);
+    
+    // 状态信息
+    ctx.fillStyle = '#0f0';
+    ctx.font = 'bold 14px Consolas';
+    ctx.fillText(`阶段: ${aircraft.stage}`, 10, 20);
+    ctx.fillText(`高度: ${aircraft.alt.toFixed(0)}m`, 10, 40);
+    ctx.fillText(`速度: ${aircraft.speed.toFixed(0)}m/s`, 10, 60);
+}
+
+function drawPlane(x, y, color, label) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    ctx.moveTo(0, -12);
+    ctx.lineTo(-8, 8);
+    ctx.lineTo(0, 4);
+    ctx.lineTo(8, 8);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+    
+    ctx.fillStyle = color;
+    ctx.font = '11px Consolas';
+    ctx.fillText(label, x-15, y+22);
+}
+
+function addLog(msg) {
+    const status = document.getElementById('status');
+    status.innerHTML += msg + '<br>';
+    status.scrollTop = status.scrollHeight;
+}
+
+// 初始化
+renderStages();
+drawScene();
+addLog('系统就绪。选择装备模型后点击"启动全生命周期推演"');
+addLog('MBSE模型库: F-22/F-35/Su-57/J-20');
+addLog('全生命周期: 停放→滑行→起飞→爬升→巡航→交战→返航→进近→着陆');
+</script>
+</body>
+</html>

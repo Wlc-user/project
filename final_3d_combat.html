@@ -1,0 +1,231 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>AeroSim - 可控制3D空战</title>
+<style>
+body { margin:0; overflow:hidden; background:#000; font-family:Consolas; }
+#hud { position:absolute; top:10px; left:10px; color:#0f0; z-index:10; font-size:13px; pointer-events:none; }
+#controls { position:absolute; bottom:10px; left:50%; transform:translateX(-50%); z-index:10; color:#888; font-size:11px; pointer-events:none; background:rgba(10,15,25,0.8); padding:8px 15px; border-radius:5px; }
+#decision-tree { position:absolute; right:10px; top:10px; z-index:10; background:rgba(10,15,25,0.9); border:1px solid #333; border-radius:8px; padding:12px; font-size:11px; max-width:250px; max-height:300px; overflow-y:auto; }
+.node { padding:4px 8px; margin:2px 0; border-radius:4px; border-left:3px solid; font-size:10px; }
+.node.threat { border-color:#f44; }
+.node.combat { border-color:#fc0; }
+.node.mission { border-color:#0cf; }
+</style>
+</head>
+<body>
+<div id="hud"></div>
+<div id="controls">WASD:移动 | ↑↓:升降 | 空格:发射 | 1/2/3:切换视角 | 鼠标:旋转 | 滚轮:缩放</div>
+<div id="decision-tree"><h4 style="color:#0ff;margin:0 0 8px;">决策树</h4><div id="tree-content"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0e17);
+scene.fog = new THREE.Fog(0x0a0e17, 300, 1500);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 1, 5000);
+camera.position.set(200, 100, 300);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0x404060));
+const sun = new THREE.DirectionalLight(0xffffff, 1.3);
+sun.position.set(200, 500, 200);
+scene.add(sun);
+
+// 地面
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshStandardMaterial({color:0x1a2a1a}));
+ground.rotation.x = -Math.PI/2;
+scene.add(ground);
+scene.add(new THREE.GridHelper(2000, 40, 0x00aa00, 0x003300));
+
+// 高度标尺
+for (let h = 2000; h <= 20000; h += 2000) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(300, 1, 8, 64), new THREE.MeshBasicMaterial({color:0x333333, transparent:true, opacity:0.3}));
+    ring.rotation.x = Math.PI/2;
+    ring.position.y = h/10;
+    scene.add(ring);
+}
+
+function createJet(color) {
+    const g = new THREE.Group();
+    const fuse = new THREE.Mesh(new THREE.ConeGeometry(3, 25, 6), new THREE.MeshStandardMaterial({color, metalness:0.7}));
+    fuse.rotation.x = Math.PI/2;
+    g.add(fuse);
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(20, 0.6, 5), new THREE.MeshStandardMaterial({color, metalness:0.7}));
+    g.add(wing);
+    return g;
+}
+
+// 玩家（蓝方）
+const player = { id:'YOU', mesh:createJet(0x00ff88), x:200, y:500, z:100, alive:true, missiles:8, speed:0.5 };
+scene.add(player.mesh);
+
+// 敌机
+const enemies = [
+    {id:'E1', mesh:createJet(0xff4444), x:700, y:500, z:80, alive:true, missiles:6},
+    {id:'E2', mesh:createJet(0xff4444), x:720, y:520, z:80, alive:true, missiles:6},
+    {id:'E3', mesh:createJet(0xff4444), x:680, y:480, z:60, alive:true, missiles:6}
+];
+enemies.forEach(e => scene.add(e.mesh));
+
+const missiles = [];
+const keys = {};
+let camMode = 1; // 1=跟随玩家 2=全景 3=第一人称
+
+// 键盘
+document.addEventListener('keydown', e => {
+    keys[e.key.toLowerCase()] = true;
+    if (e.key === ' ') { e.preventDefault(); fireMissile(); }
+    if (e.key === '1') camMode = 1;
+    if (e.key === '2') camMode = 2;
+    if (e.key === '3') camMode = 3;
+});
+document.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+// 鼠标旋转
+let mouseDown = false, lastX = 0, lastY = 0, yaw = 0, pitch = 0.3;
+document.addEventListener('mousedown', e => { mouseDown = true; lastX = e.clientX; lastY = e.clientY; });
+document.addEventListener('mouseup', () => mouseDown = false);
+document.addEventListener('mousemove', e => {
+    if (!mouseDown) return;
+    yaw -= (e.clientX - lastX) * 0.005;
+    pitch = Math.max(0.05, Math.min(1.5, pitch - (e.clientY - lastY) * 0.003));
+    lastX = e.clientX; lastY = e.clientY;
+});
+document.addEventListener('wheel', e => {
+    player.speed = Math.max(0.2, Math.min(2, player.speed + e.deltaY * 0.001));
+});
+
+function fireMissile() {
+    if (player.missiles <= 0) return;
+    player.missiles--;
+    const nearest = enemies.filter(e => e.alive).sort((a,b) => 
+        Math.hypot(a.x-player.x, a.y-player.y) - Math.hypot(b.x-player.x, b.y-player.y))[0];
+    if (!nearest) return;
+    const missile = new THREE.Mesh(new THREE.SphereGeometry(2, 8, 8), new THREE.MeshBasicMaterial({color:0xffcc00}));
+    missile.userData = {from:{x:player.x,y:player.y,z:player.z}, to:{x:nearest.x,y:nearest.y,z:nearest.z}, p:0, target:nearest};
+    missiles.push(missile);
+    scene.add(missile);
+}
+
+// 敌机AI
+function enemyAI() {
+    enemies.forEach(e => {
+        if (!e.alive) return;
+        const dx = player.x - e.x, dy = player.y - e.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 30) {
+            e.x += dx/dist * 0.8;
+            e.y += dy/dist * 0.8;
+        }
+        // 敌机发射
+        if (dist < 150 && Math.random() < 0.02 && e.missiles > 0) {
+            e.missiles--;
+            const missile = new THREE.Mesh(new THREE.SphereGeometry(2, 8, 8), new THREE.MeshBasicMaterial({color:0xff4400}));
+            missile.userData = {from:{x:e.x,y:e.y,z:e.z}, to:{x:player.x,y:player.y,z:player.z}, p:0, target:player, enemy:true};
+            missiles.push(missile);
+            scene.add(missile);
+        }
+    });
+}
+
+// 玩家移动
+function movePlayer() {
+    if (keys['w']) { player.y -= player.speed * 2; }
+    if (keys['s']) { player.y += player.speed * 2; }
+    if (keys['a']) { player.x -= player.speed * 2; }
+    if (keys['d']) { player.x += player.speed * 2; }
+    if (keys['arrowup']) { player.z = Math.min(player.z + 5, 200); }
+    if (keys['arrowdown']) { player.z = Math.max(player.z - 5, 5); }
+}
+
+// 更新导弹
+function updateMissiles() {
+    for (let i = missiles.length-1; i >= 0; i--) {
+        const m = missiles[i];
+        const d = m.userData;
+        d.p += 0.05;
+        m.position.set(
+            d.from.x + (d.to.x-d.from.x)*d.p,
+            d.from.z + (d.to.z-d.from.z)*d.p,
+            d.from.y + (d.to.y-d.from.y)*d.p
+        );
+        if (d.p >= 1) {
+            if (d.enemy) {
+                if (Math.random() < 0.3) player.alive = false;
+            } else {
+                if (Math.random() < 0.7) { d.target.alive = false; d.target.mesh.visible = false; }
+            }
+            scene.remove(m); missiles.splice(i, 1);
+        }
+    }
+}
+
+// 决策树更新
+function updateTree() {
+    const decisions = [];
+    enemies.forEach(e => {
+        if (!e.alive) return;
+        const dist = Math.hypot(e.x-player.x, e.y-player.y);
+        if (dist < 100) decisions.push({unit:e.id, text:'攻击', cls:'combat', reason:`距离${dist|0}`});
+        else if (dist < 200) decisions.push({unit:e.id, text:'接近', cls:'mission', reason:`距离${dist|0}`});
+        else decisions.push({unit:e.id, text:'搜索', cls:'mission', reason:'无接触'});
+    });
+    const dist = Math.hypot(enemies[0].x-player.x, enemies[0].y-player.y);
+    if (player.missiles > 0 && dist < 150) decisions.unshift({unit:'YOU', text:'攻击窗口', cls:'combat', reason:'按空格发射'});
+    document.getElementById('tree-content').innerHTML = decisions.map(d => 
+        `<div class="node ${d.cls}">${d.unit}: ${d.text}<br><small style="color:#888">${d.reason}</small></div>`).join('');
+}
+
+// 相机
+function updateCamera() {
+    if (camMode === 1) {
+        // 跟随玩家
+        camera.position.set(player.x + 100*Math.cos(yaw), player.z + 60, player.y + 100*Math.sin(yaw));
+        camera.lookAt(player.x, player.z, player.y);
+    } else if (camMode === 2) {
+        // 全景
+        camera.position.set(500, 300, 500);
+        camera.lookAt(400, 0, 400);
+    } else {
+        // 第一人称
+        camera.position.set(player.x, player.z + 10, player.y);
+        const nearest = enemies.filter(e=>e.alive)[0];
+        if (nearest) camera.lookAt(nearest.x, nearest.z, nearest.y);
+    }
+}
+
+// HUD
+function updateHUD() {
+    const enemiesAlive = enemies.filter(e=>e.alive).length;
+    document.getElementById('hud').innerHTML = 
+        `<b>🎮 可控制3D空战</b><br>` +
+        `<span style="color:#0f0">你的导弹: ${player.missiles}</span><br>` +
+        `<span style="color:#f44">敌机: ${enemiesAlive}</span><br>` +
+        `视角: ${camMode===1?'跟随':camMode===2?'全景':'第一人称'}<br>` +
+        `速度: ${player.speed.toFixed(1)}`;
+}
+
+// 主循环
+function loop() {
+    requestAnimationFrame(loop);
+    movePlayer();
+    enemyAI();
+    updateMissiles();
+    updateCamera();
+    updateHUD();
+    updateTree();
+    
+    player.mesh.position.set(player.x, player.z, player.y);
+    enemies.forEach(e => { if (e.alive) e.mesh.position.set(e.x, e.z, e.y); });
+    
+    renderer.render(scene, camera);
+}
+loop();
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>海洋-大气分层对应</title>
+<style>
+body { background:#0a0e17; color:#e0e0e0; font-family:Consolas; padding:20px; }
+h1 { color:#00ff88; }
+.card { background:#111827; border-radius:8px; padding:15px; margin:10px 0; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th { background:#1a2332; color:#00ccff; padding:6px; }
+td { padding:5px; border-bottom:1px solid #1a2332; text-align:center; }
+.ocean { color:#4488ff; }
+.atmos { color:#ff8844; }
+.match { color:#00ff88; }
+</style>
+</head>
+<body>
+<h1>🌊 海洋分层 vs ☁ 大气分层</h1>
+
+<div class="card">
+<h2>分层对应表</h2>
+<table>
+<tr><th class="ocean">海洋</th><th class="atmos">大气</th><th>共同物理</th></tr>
+<tr><td class="ocean">表面混合层(0-100m)</td><td class="atmos">对流层(0-12km)</td><td>风驱动混合，温度递减</td></tr>
+<tr><td class="ocean">温跃层(100-300m)</td><td class="atmos">对流层顶(12km)</td><td class="match">温度梯度最大</td></tr>
+<tr><td class="ocean">主温跃层(300-1000m)</td><td class="atmos">平流层(12-50km)</td><td class="match">稳定分层</td></tr>
+<tr><td class="ocean">声道轴SOFAR(~1000m)</td><td class="atmos">平流层声导(~30km)</td><td class="match">声速最小，远程传播</td></tr>
+<tr><td class="ocean">深层(>1000m)</td><td class="atmos">中间层(50-85km)</td><td>温度进一步降低</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>波动对应</h2>
+<table>
+<tr><th class="ocean">海洋波动</th><th class="atmos">大气波动</th><th>共同数学</th></tr>
+<tr><td class="ocean">表面重力波</td><td class="atmos">声波</td><td>色散关系ω(k)</td></tr>
+<tr><td class="ocean">内波(密度界面)</td><td class="atmos">重力波(逆温层)</td><td class="match">同一方程</td></tr>
+<tr><td class="ocean">罗斯贝波(洋流)</td><td class="atmos">罗斯贝波(急流)</td><td class="match">行星尺度</td></tr>
+<tr><td class="ocean">涡旋</td><td class="atmos">气旋</td><td class="match">旋转流体</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>声传播对应</h2>
+<table>
+<tr><th>海洋SOFAR声道</th><th>大气平流层声导</th></tr>
+<tr><td>声速最小层~1000m</td><td>声速最小层~30km</td></tr>
+<tr><td>鲸鱼远距离通信</td><td>核爆远程探测</td></tr>
+<tr><td>潜艇隐蔽/探测</td><td>次声波监测</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>你的仿真共通框架</h2>
+<table>
+<tr><th>物理场</th><th>海洋</th><th>大气</th><th>同一代码</th></tr>
+<tr><td>声速剖面</td><td>c(z)随温盐深</td><td>c(z)随温度</td><td class="match">✅ 同公式改参数</td></tr>
+<tr><td>密度分层</td><td>温跃层</td><td>逆温层</td><td class="match">✅ 同模型</td></tr>
+<tr><td>内波/重力波</td><td>密度界面</td><td>稳定层</td><td class="match">✅ 同方程</td></tr>
+<tr><td>声道传播</td><td>SOFAR</td><td>平流层声导</td><td class="match">✅ 射线追踪</td></tr>
+</table>
+</div>
+</body>
+</html>

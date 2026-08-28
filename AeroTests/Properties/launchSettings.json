@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "AeroTests (跑单元测试)": {
+      "commandName": "Project",
+      "workingDirectory": ".",
+      "applicationUrl": "",
+      "launchBrowser": false,
+      "commandLineArgs": ""
+    }
+  }
+}

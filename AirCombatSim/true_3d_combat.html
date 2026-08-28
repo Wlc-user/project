@@ -1,0 +1,157 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>真3D空战推演</title>
+<style>
+body { margin:0; overflow:hidden; background:#000; font-family:Consolas; }
+#hud { position:absolute; top:10px; left:10px; color:#0f0; z-index:10; font-size:12px; pointer-events:none; }
+#energy { position:absolute; right:10px; top:10px; z-index:10; background:rgba(10,15,25,0.9); padding:10px; border-radius:8px; font-size:11px; }
+#controls { position:absolute; bottom:10px; left:50%; transform:translateX(-50%); color:#888; z-index:10; font-size:11px; }
+</style>
+</head>
+<body>
+<div id="hud"></div>
+<div id="energy"></div>
+<div id="controls">鼠标旋转 | 滚轮缩放 | 观察3D能量机动</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0e17);
+scene.fog = new THREE.Fog(0x0a0e17, 500, 3000);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 1, 5000);
+camera.position.set(400, 400, 800);
+camera.lookAt(400, 200, 400);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0x404060));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(200, 800, 200);
+scene.add(sun);
+
+// 地面（远处）
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshStandardMaterial({color:0x1a2a1a}));
+ground.rotation.x = -Math.PI/2;
+ground.position.y = -200;
+scene.add(ground);
+
+// 高度层参考
+for (let h = 0; h <= 20000; h += 5000) {
+    const ringGeom = new THREE.RingGeometry(500, 510, 64);
+    const ringMat = new THREE.MeshBasicMaterial({color:0x333333, transparent:true, opacity:0.2, side:THREE.DoubleSide});
+    const ring = new THREE.Mesh(ringGeom, ringMat);
+    ring.rotation.x = -Math.PI/2;
+    ring.position.y = h/10;
+    scene.add(ring);
+}
+
+// 飞机
+function createJet(color) {
+    const g = new THREE.Group();
+    const fuse = new THREE.Mesh(new THREE.ConeGeometry(3, 20, 6), new THREE.MeshStandardMaterial({color, metalness:0.7}));
+    fuse.rotation.x = Math.PI/2;
+    g.add(fuse);
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(16, 0.5, 4), new THREE.MeshStandardMaterial({color, metalness:0.7}));
+    g.add(wing);
+    return g;
+}
+
+// 蓝方（高空优势）
+const blueJet = createJet(0x00ccff);
+blueJet.position.set(300, 150, 400);  // 高度15000m
+scene.add(blueJet);
+
+// 红方（低空）
+const redJet = createJet(0xff4444);
+redJet.position.set(500, 50, 300);   // 高度5000m
+scene.add(redJet);
+
+// 能量状态
+const blueState = {x:300, y:400, z:150, speed:500, energy:0, phase:'俯冲'};
+const redState = {x:500, y:300, z:50, speed:400, energy:0, phase:'爬升'};
+
+// 尾迹
+const trails = [];
+function addTrail(x, y, z, color) {
+    const trail = new THREE.Mesh(new THREE.SphereGeometry(1.5, 8, 8), new THREE.MeshBasicMaterial({color, transparent:true, opacity:0.5}));
+    trail.position.set(x, y, z);
+    trails.push({mesh: trail, life: 30});
+    scene.add(trail);
+}
+
+// 3D机动演示
+let time = 0;
+function update3DCombat() {
+    time += 0.05;
+    
+    // 蓝方俯冲攻击（势能→动能）
+    if (blueState.phase === '俯冲') {
+        blueState.z -= 5;
+        blueState.speed += 2;
+        blueState.x += 3;
+        if (blueState.z <= 50) blueState.phase = '爬升';
+    } else if (blueState.phase === '爬升') {
+        blueState.z += 8;
+        blueState.speed -= 3;
+        if (blueState.z >= 150) blueState.phase = '俯冲';
+    }
+    
+    // 红方规避（3D立体机动）
+    redState.x += Math.sin(time) * 2;
+    redState.y += Math.cos(time) * 2;
+    redState.z += Math.sin(time * 1.5) * 3;
+    redState.speed = 400 + Math.sin(time) * 50;
+    
+    // 能量计算
+    blueState.energy = blueState.z * 9.81 + 0.5 * blueState.speed * blueState.speed;
+    redState.energy = redState.z * 9.81 + 0.5 * redState.speed * redState.speed;
+    
+    // 更新位置
+    blueJet.position.set(blueState.x, blueState.z, blueState.y);
+    redJet.position.set(redState.x, redState.z, redState.y);
+    
+    // 尾迹
+    addTrail(blueState.x, blueState.z, blueState.y, 0x00ccff);
+    addTrail(redState.x, redState.z, redState.y, 0xff4444);
+    
+    // 更新尾迹
+    trails.forEach(t => {
+        t.life--;
+        t.mesh.material.opacity = t.life / 30 * 0.5;
+        if (t.life <= 0) scene.remove(t.mesh);
+    });
+    trails = trails.filter(t => t.life > 0);
+    
+    // HUD
+    document.getElementById('hud').innerHTML = 
+        `真3D空战推演<br>` +
+        `蓝方: 高度${(blueState.z*100).toFixed(0)}m 速度${blueState.speed.toFixed(0)}m/s 阶段:${blueState.phase}<br>` +
+        `红方: 高度${(redState.z*100).toFixed(0)}m 速度${redState.speed.toFixed(0)}m/s 机动:3D规避`;
+    
+    document.getElementById('energy').innerHTML = 
+        `<b>能量对比</b><br>` +
+        `蓝方: ${(blueState.energy/1e5).toFixed(1)}<br>` +
+        `红方: ${(redState.energy/1e5).toFixed(1)}<br>` +
+        `优势: ${blueState.energy > redState.energy ? '蓝方(高打低)' : '红方'}`;
+}
+
+// 相机轨道
+let camYaw = 0;
+function animate() {
+    requestAnimationFrame(animate);
+    update3DCombat();
+    camYaw += 0.003;
+    camera.position.x = 400 + 700 * Math.cos(camYaw);
+    camera.position.z = 400 + 700 * Math.sin(camYaw);
+    camera.position.y = 300;
+    camera.lookAt(400, 100, 350);
+    renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>

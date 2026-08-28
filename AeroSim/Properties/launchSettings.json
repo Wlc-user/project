@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "AeroSim (1kHz 算法核心)": {
+      "commandName": "Project",
+      "workingDirectory": ".",
+      "applicationUrl": "",
+      "launchBrowser": false,
+      "console": "internalConsole",
+      "commandLineArgs": ""
+    },
+    "AeroSim Release (生产模式)": {
+      "commandName": "Project",
+      "workingDirectory": ".",
+      "applicationUrl": "",
+      "launchBrowser": false,
+      "console": "internalConsole",
+      "commandLineArgs": "",
+      "publishSingleFile": false
+    }
+  }
+}

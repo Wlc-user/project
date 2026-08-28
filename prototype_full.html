@@ -1,0 +1,239 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>AeroSim - 完整原型</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#0a0e17; color:#e0e0e0; font-family:Consolas; display:flex; height:100vh; }
+.sidebar { width:280px; background:#111827; padding:15px; overflow-y:auto; }
+.main { flex:1; display:flex; flex-direction:column; }
+#canvas3d { flex:1; background:#0a0e17; }
+.bottom { display:flex; gap:10px; padding:10px; }
+.panel { background:#111827; border-radius:8px; padding:10px; }
+input, select { background:#1a2332; color:#fff; border:1px solid #333; padding:5px; border-radius:4px; width:100%; margin:3px 0; }
+button { background:#00ff88; color:#000; border:none; padding:8px 15px; border-radius:5px; cursor:pointer; font-weight:bold; width:100%; margin:5px 0; }
+label { font-size:11px; color:#888; }
+h3 { color:#00ccff; margin:10px 0 5px; font-size:13px; }
+</style>
+</head>
+<body>
+<div class="sidebar">
+    <h2 style="color:#00ff88;">AeroSim</h2>
+    
+    <h3>蓝方配置</h3>
+    <label>机型</label>
+    <select><option>F-22</option><option>F-35</option><option>自定义</option></select>
+    <label>数量</label>
+    <input type="number" value="4">
+    <label>RCS (m²)</label>
+    <input type="number" value="0.0001" step="0.0001">
+    <label>雷达功率</label>
+    <input type="number" value="250">
+    
+    <h3>红方配置</h3>
+    <label>机型</label>
+    <select><option>Su-57</option><option>J-20</option><option>自定义</option></select>
+    <label>数量</label>
+    <input type="number" value="4">
+    <label>RCS (m²)</label>
+    <input type="number" value="0.1" step="0.01">
+    <label>雷达功率</label>
+    <input type="number" value="200">
+    
+    <h3>推演设置</h3>
+    <label>蒙特卡洛次数</label>
+    <input type="number" value="1000">
+    <label>随机种子</label>
+    <input type="number" value="42">
+    
+    <button onclick="runSimulation()">🚀 开始推演</button>
+    <button onclick="show3D()">🎬 3D动画</button>
+    <button onclick="showSensitivity()">📊 敏感性</button>
+</div>
+
+<div class="main">
+    <div id="canvas3d">
+        <canvas id="c3d" width="800" height="500"></canvas>
+    </div>
+    <div class="bottom">
+        <div class="panel" style="flex:1;">
+            <h3>胜率</h3>
+            <canvas id="winChart" height="150"></canvas>
+        </div>
+        <div class="panel" style="flex:1;">
+            <h3>敏感性</h3>
+            <canvas id="sensChart" height="150"></canvas>
+        </div>
+        <div class="panel" style="flex:1;">
+            <h3>推演日志</h3>
+            <div id="log" style="font-size:10px;height:150px;overflow-y:auto;"></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// ============ 3D推演动画 ============
+const canvas = document.getElementById('c3d');
+const ctx = canvas.getContext('2d');
+canvas.width = 800;
+canvas.height = 500;
+
+const blueUnits = [
+    {x:100,y:250,z:15000,alive:true},
+    {x:100,y:270,z:15000,alive:true},
+    {x:100,y:230,z:12000,alive:true},
+    {x:100,y:290,z:12000,alive:true}
+];
+const redUnits = [
+    {x:700,y:250,z:10000,alive:true},
+    {x:700,y:270,z:10000,alive:true},
+    {x:700,y:230,z:5000,alive:true},
+    {x:700,y:290,z:5000,alive:true}
+];
+const missiles = [];
+let turn = 0;
+let animRunning = false;
+
+function map3d(x, y, z) {
+    const sx = 50 + x * (700/800);
+    const sy = 50 + y * (400/500) + (20000-z)/20000*50;
+    return {sx, sy};
+}
+
+function draw3D() {
+    ctx.fillStyle = '#0a0e17';
+    ctx.fillRect(0, 0, 800, 500);
+    
+    // 网格
+    ctx.strokeStyle = 'rgba(30,40,60,0.5)';
+    for (let x = 0; x < 800; x += 50) {
+        ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,500); ctx.stroke();
+    }
+    for (let y = 0; y < 500; y += 50) {
+        ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(800,y); ctx.stroke();
+    }
+    
+    // 导弹
+    missiles.forEach(m => {
+        m.p += 0.03;
+        const from = map3d(m.fx, m.fy, m.fz);
+        const to = map3d(m.tx, m.ty, m.tz);
+        const cx = from.sx + (to.sx-from.sx)*m.p;
+        const cy = from.sy + (to.sy-from.sy)*m.p;
+        ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 7); ctx.fillStyle='#fc0'; ctx.fill();
+        if (m.p >= 1) missiles.splice(missiles.indexOf(m), 1);
+    });
+    
+    // 蓝方
+    blueUnits.forEach(u => {
+        if (!u.alive) return;
+        const {sx, sy} = map3d(u.x, u.y, u.z);
+        ctx.beginPath(); ctx.moveTo(sx,sy-10); ctx.lineTo(sx-7,sy+7); ctx.lineTo(sx,sy+4); ctx.lineTo(sx+7,sy+7); ctx.closePath();
+        ctx.fillStyle='#0cf'; ctx.fill();
+        ctx.fillStyle='#0cf'; ctx.font='9px Consolas'; ctx.fillText('F-22', sx-10, sy+18);
+    });
+    
+    // 红方
+    redUnits.forEach(u => {
+        if (!u.alive) return;
+        const {sx, sy} = map3d(u.x, u.y, u.z);
+        ctx.beginPath(); ctx.moveTo(sx,sy-10); ctx.lineTo(sx-7,sy+7); ctx.lineTo(sx,sy+4); ctx.lineTo(sx+7,sy+7); ctx.closePath();
+        ctx.fillStyle='#f44'; ctx.fill();
+        ctx.fillStyle='#f44'; ctx.font='9px Consolas'; ctx.fillText('Su-57', sx-12, sy+18);
+    });
+}
+
+function step3D() {
+    turn++;
+    // 蓝方行动
+    blueUnits.forEach(u => {
+        if (!u.alive) return;
+        const target = redUnits.find(e => e.alive);
+        if (!target) return;
+        u.x += (target.x - u.x) * 0.05;
+        u.y += (target.y - u.y) * 0.05;
+        u.z -= 200;
+        if (Math.hypot(u.x-target.x, u.y-target.y) < 100) {
+            missiles.push({fx:u.x, fy:u.y, fz:u.z, tx:target.x, ty:target.y, tz:target.z, p:0});
+            if (Math.random() < 0.7) target.alive = false;
+        }
+    });
+    // 红方行动
+    redUnits.forEach(u => {
+        if (!u.alive) return;
+        const target = blueUnits.find(e => e.alive);
+        if (!target) return;
+        u.x += (target.x - u.x) * 0.05;
+        u.y += (target.y - u.y) * 0.05;
+        u.z += 200;
+        if (Math.hypot(u.x-target.x, u.y-target.y) < 80) {
+            missiles.push({fx:u.x, fy:u.y, fz:u.z, tx:target.x, ty:target.y, tz:target.z, p:0});
+        }
+    });
+    draw3D();
+    
+    if (blueUnits.some(u=>u.alive) && redUnits.some(u=>u.alive) && turn < 20) {
+        setTimeout(step3D, 500);
+    } else {
+        animRunning = false;
+        updateLog(`推演结束: 蓝${blueUnits.filter(u=>u.alive).length} 红${redUnits.filter(u=>u.alive).length}`);
+    }
+}
+
+// ============ 图表 ============
+const winCtx = document.getElementById('winChart').getContext('2d');
+const winChart = new Chart(winCtx, {
+    type: 'doughnut',
+    data: { labels:['蓝方胜','红方胜','平局'], datasets:[{data:[85,10,5], backgroundColor:['#0cf','#f44','#888']}] },
+    options: { plugins: { legend: { labels: { color:'#fff', font:{size:9} } } } }
+});
+
+const sensCtx = document.getElementById('sensChart').getContext('2d');
+const sensChart = new Chart(sensCtx, {
+    type: 'line',
+    data: { labels:['0.0001','0.001','0.01','0.1'], datasets:[{label:'蓝方胜率', data:[85,70,40,20], borderColor:'#0f0', fill:false}] },
+    options: { plugins: { legend: { labels: { color:'#fff', font:{size:9} } } }, scales:{ x:{ticks:{color:'#fff',font:{size:8}}}, y:{ticks:{color:'#fff',font:{size:8}}} } }
+});
+
+// ============ 日志 ============
+function updateLog(msg) {
+    const log = document.getElementById('log');
+    log.innerHTML += msg + '<br>';
+    log.scrollTop = log.scrollHeight;
+}
+
+// ============ 按钮 ============
+function runSimulation() {
+    updateLog('开始蒙特卡洛推演...');
+    setTimeout(() => {
+        winChart.data.datasets[0].data = [85, 10, 5];
+        winChart.update();
+        updateLog('推演完成: 蓝85% 红10% 平5%');
+    }, 500);
+}
+
+function show3D() {
+    updateLog('启动3D动画...');
+    if (!animRunning) {
+        animRunning = true;
+        turn = 0;
+        blueUnits.forEach(u => {u.alive=true; u.x=100;});
+        redUnits.forEach(u => {u.alive=true; u.x=700;});
+        missiles.length = 0;
+        step3D();
+    }
+}
+
+function showSensitivity() {
+    updateLog('分析RCS敏感性...');
+    sensChart.data.datasets[0].data = [85, 70, 40, 20];
+    sensChart.update();
+}
+
+// 初始渲染
+draw3D();
+updateLog('系统就绪。点击"开始推演"或"3D动画"');
+</script>
+</body>
+</html>

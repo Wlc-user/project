@@ -1,0 +1,277 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>攻防推演可视化</title>
+<style>
+body { margin:0; overflow:hidden; background:#000; font-family:Consolas; }
+#hud { position:absolute; top:10px; left:10px; color:#0f0; z-index:10; font-size:12px; pointer-events:none; }
+#chart-container { position:absolute; bottom:10px; left:10px; z-index:10; background:rgba(10,15,25,0.9); border-radius:8px; padding:10px; width:300px; }
+#controls { position:absolute; bottom:10px; left:50%; transform:translateX(-50%); color:#888; z-index:10; font-size:11px; }
+</style>
+</head>
+<body>
+<div id="hud"></div>
+<div id="chart-container">
+    <canvas id="battleChart" width="280" height="150"></canvas>
+</div>
+<div id="controls">数字键选择态势: 1=全力攻击 2=平衡 3=全力防御 4=游击 5=压倒性 | R=重置</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ============ 场景 ============
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a2a3a);
+scene.fog = new THREE.Fog(0x1a2a3a, 500, 3000);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 1, 5000);
+camera.position.set(500, 300, 500);
+camera.lookAt(400, 0, 400);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0x404060));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(300, 600, 300);
+scene.add(sun);
+
+// 地面
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshStandardMaterial({color:0x2a3a2a}));
+ground.rotation.x = -Math.PI/2;
+scene.add(ground);
+scene.add(new THREE.GridHelper(2000, 40, 0x00ff00, 0x003300));
+
+// ============ 创建飞机 ============
+function createJet(color) {
+    const g = new THREE.Group();
+    const fuse = new THREE.Mesh(new THREE.ConeGeometry(3, 20, 6), new THREE.MeshStandardMaterial({color, metalness:0.7}));
+    fuse.rotation.x = Math.PI/2;
+    g.add(fuse);
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(16, 0.5, 4), new THREE.MeshStandardMaterial({color, metalness:0.7}));
+    g.add(wing);
+    return g;
+}
+
+// ============ 蓝方（12架） ============
+const blueUnits = [];
+for (let i = 0; i < 12; i++) {
+    const jet = createJet(0x00ccff);
+    jet.position.set(100 + (i%4)*80, 80, 200 + Math.floor(i/4)*80);
+    scene.add(jet);
+    blueUnits.push({mesh: jet, x: jet.position.x, y: jet.position.z, z: 80, alive: true, missiles: 6});
+}
+
+// ============ 红方（12架） ============
+const redUnits = [];
+for (let i = 0; i < 12; i++) {
+    const jet = createJet(0xff4444);
+    jet.position.set(700 + (i%4)*80, 80, 200 + Math.floor(i/4)*80);
+    scene.add(jet);
+    redUnits.push({mesh: jet, x: jet.position.x, y: jet.position.z, z: 80, alive: true, missiles: 6});
+}
+
+const missiles = [];
+let posture = 'FullAttack';
+let turn = 0;
+
+// ============ 态势参数 ============
+const postureParams = {
+    FullAttack: { attack: 0.9, defense: 0.1, color: '#ff0000' },
+    Balanced: { attack: 0.5, defense: 0.5, color: '#ffff00' },
+    FullDefense: { attack: 0.1, defense: 0.9, color: '#0000ff' },
+    Guerrilla: { attack: 0.6, defense: 0.4, color: '#ff8800' },
+    Overwhelming: { attack: 0.8, defense: 0.2, color: '#ff00ff' }
+};
+
+// ============ 推演逻辑 ============
+function step() {
+    turn++;
+    const params = postureParams[posture];
+    
+    // 双方移动接近
+    blueUnits.forEach(u => {
+        if (!u.alive) return;
+        const target = redUnits.find(e => e.alive);
+        if (!target) return;
+        const dx = target.x - u.x, dy = target.y - u.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 50) {
+            const speed = 30;
+            u.x += dx/dist * speed;
+            u.y += dy/dist * speed;
+        }
+    });
+    
+    redUnits.forEach(u => {
+        if (!u.alive) return;
+        const target = blueUnits.find(e => e.alive);
+        if (!target) return;
+        const dx = target.x - u.x, dy = target.y - u.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 50) {
+            const speed = 25;
+            u.x += dx/dist * speed;
+            u.y += dy/dist * speed;
+        }
+    });
+    
+    // 攻击
+    blueUnits.forEach(u => {
+        if (!u.alive || u.missiles <= 0) return;
+        const target = redUnits.find(e => e.alive);
+        if (!target) return;
+        const dist = Math.hypot(target.x-u.x, target.y-u.y);
+        if (dist < 150 && Math.random() < params.attack * 0.3) {
+            u.missiles--;
+            target.alive = false;
+            target.mesh.visible = false;
+            
+            // 导弹动画
+            const missile = new THREE.Mesh(new THREE.SphereGeometry(2, 8, 8), new THREE.MeshBasicMaterial({color:0xffcc00}));
+            missile.position.set(u.x, u.z, u.y);
+            missile.userData = {from:{x:u.x,y:u.y,z:u.z}, to:{x:target.x,y:target.y,z:target.z}, p:0};
+            missiles.push(missile);
+            scene.add(missile);
+        }
+    });
+    
+    redUnits.forEach(u => {
+        if (!u.alive || u.missiles <= 0) return;
+        const target = blueUnits.find(e => e.alive);
+        if (!target) return;
+        const dist = Math.hypot(target.x-u.x, target.y-u.y);
+        if (dist < 130 && Math.random() < 0.5 * 0.3) {
+            u.missiles--;
+            target.alive = false;
+            target.mesh.visible = false;
+        }
+    });
+    
+    updateMissiles();
+    updatePositions();
+    updateHUD();
+    updateChart();
+}
+
+function updateMissiles() {
+    for (let i = missiles.length-1; i >= 0; i--) {
+        const m = missiles[i];
+        const d = m.userData;
+        d.p += 0.05;
+        m.position.set(
+            d.from.x + (d.to.x-d.from.x)*d.p,
+            d.from.z + (d.to.z-d.from.z)*d.p,
+            d.from.y + (d.to.y-d.from.y)*d.p
+        );
+        if (d.p >= 1) { scene.remove(m); missiles.splice(i, 1); }
+    }
+}
+
+function updatePositions() {
+    blueUnits.forEach(u => { if (u.alive) u.mesh.position.set(u.x, u.z, u.y); });
+    redUnits.forEach(u => { if (u.alive) u.mesh.position.set(u.x, u.z, u.y); });
+}
+
+function updateHUD() {
+    const blueAlive = blueUnits.filter(u=>u.alive).length;
+    const redAlive = redUnits.filter(u=>u.alive).length;
+    document.getElementById('hud').innerHTML = 
+        `Turn: ${turn} | 态势: ${posture}<br>` +
+        `<span style="color:#0cf">蓝方: ${blueAlive}/12</span> | ` +
+        `<span style="color:#f44">红方: ${redAlive}/12</span>`;
+}
+
+// ============ 图表（交换比趋势） ============
+const chartCanvas = document.getElementById('battleChart');
+const chartCtx = chartCanvas.getContext('2d');
+const battleHistory = [];
+
+function updateChart() {
+    const blueAlive = blueUnits.filter(u=>u.alive).length;
+    const redAlive = redUnits.filter(u=>u.alive).length;
+    battleHistory.push({turn, blue: blueAlive, red: redAlive});
+    
+    if (battleHistory.length > 50) battleHistory.shift();
+    
+    chartCtx.fillStyle = 'rgba(10,15,25,0.9)';
+    chartCtx.fillRect(0, 0, 280, 150);
+    
+    // 轴
+    chartCtx.strokeStyle = '#333';
+    chartCtx.beginPath(); chartCtx.moveTo(30, 10); chartCtx.lineTo(30, 140); chartCtx.stroke();
+    chartCtx.beginPath(); chartCtx.moveTo(30, 140); chartCtx.lineTo(280, 140); chartCtx.stroke();
+    
+    // 曲线
+    if (battleHistory.length > 1) {
+        // 蓝方
+        chartCtx.strokeStyle = '#0cf';
+        chartCtx.beginPath();
+        battleHistory.forEach((d, i) => {
+            const x = 30 + i * (250 / 50);
+            const y = 140 - d.blue * (130 / 12);
+            i === 0 ? chartCtx.moveTo(x, y) : chartCtx.lineTo(x, y);
+        });
+        chartCtx.stroke();
+        
+        // 红方
+        chartCtx.strokeStyle = '#f44';
+        chartCtx.beginPath();
+        battleHistory.forEach((d, i) => {
+            const x = 30 + i * (250 / 50);
+            const y = 140 - d.red * (130 / 12);
+            i === 0 ? chartCtx.moveTo(x, y) : chartCtx.lineTo(x, y);
+        });
+        chartCtx.stroke();
+    }
+    
+    chartCtx.fillStyle = '#0cf';
+    chartCtx.font = '10px Consolas';
+    chartCtx.fillText(`蓝:${blueAlive}`, 250, 15);
+    chartCtx.fillStyle = '#f44';
+    chartCtx.fillText(`红:${redAlive}`, 250, 30);
+}
+
+// ============ 键盘 ============
+document.addEventListener('keydown', e => {
+    switch(e.key) {
+        case '1': posture = 'FullAttack'; reset(); break;
+        case '2': posture = 'Balanced'; reset(); break;
+        case '3': posture = 'FullDefense'; reset(); break;
+        case '4': posture = 'Guerrilla'; reset(); break;
+        case '5': posture = 'Overwhelming'; reset(); break;
+        case 'r': reset(); break;
+    }
+});
+
+function reset() {
+    turn = 0;
+    battleHistory.length = 0;
+    missiles.forEach(m => scene.remove(m));
+    missiles.length = 0;
+    blueUnits.forEach((u, i) => {
+        u.alive = true; u.missiles = 6;
+        u.x = 100 + (i%4)*80; u.y = 200 + Math.floor(i/4)*80;
+        u.mesh.visible = true;
+    });
+    redUnits.forEach((u, i) => {
+        u.alive = true; u.missiles = 6;
+        u.x = 700 + (i%4)*80; u.y = 200 + Math.floor(i/4)*80;
+        u.mesh.visible = true;
+    });
+}
+
+// ============ 主循环 ============
+setInterval(step, 1500);
+function animate() {
+    requestAnimationFrame(animate);
+    camera.position.set(400, 300, 600);
+    camera.lookAt(400, 0, 300);
+    renderer.render(scene, camera);
+}
+animate();
+updateHUD();
+updateChart();
+</script>
+</body>
+</html>

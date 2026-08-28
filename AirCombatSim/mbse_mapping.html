@@ -1,0 +1,84 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>MBSE-RFLP映射</title>
+<style>
+body { background:#0a0e17; color:#e0e0e0; font-family:Consolas; padding:20px; }
+h1 { color:#00ff88; }
+.card { background:#111827; border-radius:8px; padding:15px; margin:10px 0; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th { background:#1a2332; padding:6px; text-align:left; }
+td { padding:5px; border-bottom:1px solid #1a2332; }
+.R { color:#ff6b6b; } .F { color:#ffa502; } .L { color:#ffdd57; } .P { color:#00ff88; }
+</style>
+</head>
+<body>
+<h1>🔗 你的项目 × MBSE-RFLP映射</h1>
+
+<div class="card">
+<h2 class="R">R - 需求层（要什么）</h2>
+<table>
+<tr><th>需求</th><th>你的项目</th><th>验证方法</th></tr>
+<tr><td>6-DOF飞行能力</td><td>SixDOF.cs</td><td>转弯半径826m验证</td></tr>
+<tr><td>气动系数估算</td><td>DATCOM模型</td><td>误差<15%对标</td></tr>
+<tr><td>发动机推力</td><td>TurbofanEngine.cs</td><td>vs公开116kN</td></tr>
+<tr><td>结构寿命预测</td><td>FatigueModel</td><td>S-N曲线验证</td></tr>
+<tr><td>实时推演</td><td>MonteCarlo</td><td>1000次统计</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2 class="F">F - 功能层（做什么）</h2>
+<table>
+<tr><th>功能</th><th>你的实现</th><th>不关心什么</th></tr>
+<tr><td>姿态更新</td><td>四元数乘法</td><td>不管用什么语言实现</td></tr>
+<tr><td>威胁评估</td><td>加权评分</td><td>不管具体传感器</td></tr>
+<tr><td>路径优化</td><td>遗传算法</td><td>不管具体飞机</td></tr>
+<tr><td>探测</td><td>雷达方程</td><td>不管雷达型号</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2 class="L">L - 逻辑层（怎么抽象）</h2>
+<table>
+<tr><th>逻辑构件</th><th>你的实现</th><th>接口</th></tr>
+<tr><td>积分器</td><td>RK4Integrator</td><td>Step(state, fm, dt)</td></tr>
+<tr><td>气动模型</td><td>DatcomStyleAeroModel</td><td>CalculateCL(α,M,δe,h)</td></tr>
+<tr><td>状态机</td><td>AutoStateMachine</td><td>Update(ctx, dt)</td></tr>
+<tr><td>优化器</td><td>GeneticOptimizer</td><td>Optimize(gen, pop)</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2 class="P">P - 物理层（实际造出）</h2>
+<table>
+<tr><th>物理实体</th><th>你的实现</th><th>参数</th></tr>
+<tr><td>惯性张量</td><td>InertiaTensor</td><td>Ixx=50000...</td></tr>
+<tr><td>F119发动机</td><td>TurbofanEngine1D</td><td>BPR=0.3, OPR=26</td></tr>
+<tr><td>M61机炮</td><td>Gun</td><td>20mm, 6000rpm</td></tr>
+<tr><td>APG-77雷达</td><td>Radar</td><td>10GHz, 20kW</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>追溯链示例</h2>
+<table>
+<tr><th>从物理→需求</th></tr>
+<tr><td>InertiaTensor(Ixx=50000) → 6-DOF积分 → 转弯半径850m → 验证需求"826m±15%"</td></tr>
+<tr><td>DATCOM(F22几何) → CL=1.26@10° → 升力=100kN → 验证需求"升力系数±15%"</td></tr>
+<tr><td>F119(OPR=26) → T4=1700K → 推力128kN → 验证需求"116kN±20%"</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>你的项目=简化版MBSE</h2>
+<table>
+<tr><th>MBSE标准</th><th>你的做法</th><th>差距</th></tr>
+<tr><td>SysML建模工具</td><td>代码+文档</td><td>没用专业工具</td></tr>
+<tr><td>需求追踪矩阵</td><td>验证报告</td><td>够用</td></tr>
+<tr><td>模型仿真</td><td>C#物理引擎</td><td>✅ 核心能力</td></tr>
+<tr><td>全周期管理</td><td>全生命周期状态机</td><td>✅ 有</td></tr>
+</table>
+</div>
+</body>
+</html>

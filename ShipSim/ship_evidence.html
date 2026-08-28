@@ -1,0 +1,82 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>船舶仿真证据链</title>
+<style>
+body { background:#0a0e17; color:#e0e0e0; font-family:Consolas; padding:20px; }
+h1 { color:#00ff88; }
+.card { background:#111827; border-radius:8px; padding:15px; margin:10px 0; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th { background:#1a2332; color:#00ccff; padding:6px; }
+td { padding:5px; border-bottom:1px solid #1a2332; text-align:center; }
+.evidence { background:#0a1a0a; border-left:3px solid #00ff88; padding:8px; margin:5px 0; font-size:11px; }
+.pass { color:#00ff88; }
+.warn { color:#ffcc00; }
+.fail { color:#ff4444; }
+</style>
+</head>
+<body>
+<h1>⚓ 船舶仿真证据链</h1>
+
+<div class="card">
+<h2>一、阻力公式验证</h2>
+<table>
+<tr><th>项目</th><th>公式</th><th>来源</th><th>验证</th></tr>
+<tr><td>兴波阻力</td><td>Cw = f(Fr⁴)</td><td>Michell积分</td><td class="pass">Fr=0.4峰值正确</td></tr>
+<tr><td>摩擦阻力</td><td>Cf = 0.075/(logRe-2)²</td><td>ITTC-57</td><td class="pass">Re=10⁹时Cf≈0.0015</td></tr>
+<tr><td>粘压阻力</td><td>Cv = 0.1Cf</td><td>Hughes方法</td><td class="warn">简化</td></tr>
+</table>
+<div class="evidence">
+<b>证据链</b>: ITTC-57公式 → C#实现 → 数值验证 → 趋势正确
+</div>
+</div>
+
+<div class="card">
+<h2>二、螺旋桨特性验证</h2>
+<table>
+<tr><th>参数</th><th>你的值</th><th>典型值</th><th>状态</th></tr>
+<tr><td>KT(系柱J=0)</td><td>0.4</td><td>0.3-0.5</td><td class="pass">合理</td></tr>
+<tr><td>KT(J=0.5)</td><td>0.28</td><td>0.2-0.4</td><td class="pass">合理</td></tr>
+<tr><td>η0敞水效率</td><td>~0.65</td><td>0.5-0.7</td><td class="pass">合理</td></tr>
+</table>
+<div class="evidence">
+<b>证据链</b>: Wageningen B系列 → KT简化 → 数值对比 → 合理范围
+</div>
+</div>
+
+<div class="card">
+<h2>三、公开数据对标</h2>
+<table>
+<tr><th>参数</th><th>055公开值</th><th>你的仿真</th><th>误差</th></tr>
+<tr><td>最大航速</td><td>30节</td><td>需长时间加速</td><td class="warn">未达</td></tr>
+<tr><td>排水量</td><td>13000吨</td><td>13000吨(设定)</td><td class="pass">0%</td></tr>
+<tr><td>船长</td><td>180m</td><td>150m(用错)</td><td class="fail">-17%</td></tr>
+<tr><td>功率</td><td>~30MW</td><td>~20MW(隐式)</td><td class="warn">偏小</td></tr>
+</table>
+<div class="evidence">
+<b>发现</b>: 船长用150m但055实际180m，需修正
+</div>
+</div>
+
+<div class="card">
+<h2>四、量纲趋势验证</h2>
+<table>
+<tr><th>趋势</th><th>预期</th><th>仿真</th><th>状态</th></tr>
+<tr><td>Fr↑→兴波阻力↑</td><td>单调增</td><td>✅ 符合</td><td class="pass">通过</td></tr>
+<tr><td>Re↑→摩擦系数↓</td><td>对数下降</td><td>✅ 符合</td><td class="pass">通过</td></tr>
+<tr><td>J↑→KT↓</td><td>近似线性</td><td>✅ 符合</td><td class="pass">通过</td></tr>
+<tr><td>速度→阻力平衡</td><td>渐进平衡</td><td>⚠️ 加速慢</td><td class="warn">趋势对</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>五、和空战证据链对齐</h2>
+<table>
+<tr><th>空战</th><th>船舶</th><th>差距</th></tr>
+<tr><td>✅ 6项验证全通过</td><td>⚠️ 4项通过2项警告</td><td>需补</td></tr>
+<tr><td>✅ 完整对标报告</td><td>❌ 缺对标</td><td>需补</td></tr>
+<tr><td>✅ 误差<3%</td><td>⚠️ 部分参数错误</td><td>需修正</td></tr>
+</table>
+</div>
+</body>
+</html>

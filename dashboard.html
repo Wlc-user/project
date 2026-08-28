@@ -1,0 +1,235 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>空战仿真系统 - 操作面板</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#0a0e17; color:#e0e0e0; font-family:Consolas; display:flex; height:100vh; }
+.sidebar { width:300px; background:#111827; padding:15px; overflow-y:auto; }
+.main { flex:1; display:flex; flex-direction:column; padding:15px; }
+#canvas3d { flex:1; background:#0a0e17; border-radius:8px; }
+.controls { display:flex; gap:10px; margin:10px 0; flex-wrap:wrap; }
+select, input, button { background:#1a2332; color:#fff; border:1px solid #333; padding:8px; border-radius:5px; }
+button { background:#00ff88; color:#000; font-weight:bold; cursor:pointer; border:none; }
+button:hover { background:#00cc66; }
+h3 { color:#00ccff; margin:10px 0 5px; font-size:13px; }
+label { font-size:11px; color:#888; display:block; margin:5px 0 2px; }
+.charts { display:flex; gap:10px; margin-top:10px; }
+.chart-box { flex:1; background:#111827; border-radius:8px; padding:10px; }
+canvas { max-height:200px; }
+</style>
+</head>
+<body>
+<div class="sidebar">
+    <h2 style="color:#00ff88;">🛩 空战仿真系统</h2>
+    
+    <h3>场景选择</h3>
+    <select id="scenario">
+        <option value="bvr">超视距空战(BVR)</option>
+        <option value="wvr">近距格斗(WVR)</option>
+        <option value="naval">海战推演</option>
+        <option value="intercept">拦截任务</option>
+    </select>
+    
+    <h3>蓝方配置</h3>
+    <label>机型</label>
+    <select id="blueAircraft">
+        <option value="f22">F-22</option>
+        <option value="f35">F-35</option>
+        <option value="f16">F-16</option>
+        <option value="j20">J-20</option>
+        <option value="su57">Su-57</option>
+    </select>
+    <label>数量</label>
+    <input type="range" id="blueCount" min="1" max="16" value="4">
+    <span id="blueCountLabel">4</span>
+    
+    <h3>红方配置</h3>
+    <label>机型</label>
+    <select id="redAircraft">
+        <option value="su27">Su-27</option>
+        <option value="su57">Su-57</option>
+        <option value="j20">J-20</option>
+        <option value="mig29">MiG-29</option>
+    </select>
+    <label>数量</label>
+    <input type="range" id="redCount" min="1" max="16" value="4">
+    <span id="redCountLabel">4</span>
+    
+    <h3>推演设置</h3>
+    <label>蒙特卡洛次数</label>
+    <input type="number" id="iterations" value="1000" min="100" max="10000">
+    
+    <div class="controls" style="flex-direction:column;">
+        <button onclick="startSimulation()">🚀 开始推演</button>
+        <button onclick="start3D()">🎬 3D动画</button>
+        <button onclick="showDecisionTree()">🧠 决策树</button>
+        <button onclick="exportResults()">📊 导出结果</button>
+    </div>
+</div>
+
+<div class="main">
+    <div id="canvas3d">
+        <canvas id="c3d" width="100%" height="100%"></canvas>
+    </div>
+    <div class="charts">
+        <div class="chart-box">
+            <h4 style="color:#0cf;">胜率</h4>
+            <canvas id="winChart"></canvas>
+        </div>
+        <div class="chart-box">
+            <h4 style="color:#fc0;">损失曲线</h4>
+            <canvas id="lossChart"></canvas>
+        </div>
+        <div class="chart-box">
+            <h4 style="color:#0f0;">能量对比</h4>
+            <canvas id="energyChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// ============ 3D场景 ============
+const canvas3d = document.getElementById('c3d');
+const ctx3d = canvas3d.getContext('2d');
+canvas3d.width = canvas3d.parentElement.clientWidth;
+canvas3d.height = canvas3d.parentElement.clientHeight;
+
+// 推演状态
+let blueUnits = [], redUnits = [];
+let running = false;
+
+function startSimulation() {
+    const blueCount = parseInt(document.getElementById('blueCount').value);
+    const redCount = parseInt(document.getElementById('redCount').value);
+    
+    // 初始化单位
+    blueUnits = [];
+    redUnits = [];
+    
+    for (let i = 0; i < blueCount; i++) {
+        blueUnits.push({x:100, y:200+i*50, alive:true});
+    }
+    for (let i = 0; i < redCount; i++) {
+        redUnits.push({x:700, y:200+i*50, alive:true});
+    }
+    
+    running = true;
+    updateCharts();
+    draw3D();
+    alert(`推演开始: 蓝方${blueCount} vs 红方${redCount}`);
+}
+
+function start3D() {
+    if (!running) startSimulation();
+    running = true;
+    animate3D();
+}
+
+function animate3D() {
+    if (!running) return;
+    
+    // 移动
+    blueUnits.forEach(u => { if (u.alive) u.x += 5; });
+    redUnits.forEach(u => { if (u.alive) u.x -= 4; });
+    
+    // 碰撞检测
+    blueUnits.forEach(b => {
+        redUnits.forEach(r => {
+            if (b.alive && r.alive && Math.abs(b.x-r.x) < 30 && Math.abs(b.y-r.y) < 20) {
+                if (Math.random() < 0.6) r.alive = false;
+                else b.alive = false;
+            }
+        });
+    });
+    
+    draw3D();
+    updateCharts();
+    
+    if (blueUnits.some(u=>u.alive) && redUnits.some(u=>u.alive)) {
+        setTimeout(animate3D, 100);
+    } else {
+        running = false;
+    }
+}
+
+function draw3D() {
+    ctx3d.fillStyle = '#0a0e17';
+    ctx3d.fillRect(0, 0, canvas3d.width, canvas3d.height);
+    
+    // 网格
+    ctx3d.strokeStyle = 'rgba(30,40,60,0.5)';
+    for (let x = 0; x < canvas3d.width; x += 50) {
+        ctx3d.beginPath(); ctx3d.moveTo(x,0); ctx3d.lineTo(x,canvas3d.height); ctx3d.stroke();
+    }
+    for (let y = 0; y < canvas3d.height; y += 50) {
+        ctx3d.beginPath(); ctx3d.moveTo(0,y); ctx3d.lineTo(canvas3d.width,y); ctx3d.stroke();
+    }
+    
+    // 蓝方
+    blueUnits.forEach(u => {
+        if (!u.alive) return;
+        ctx3d.fillStyle = '#0cf';
+        ctx3d.beginPath();
+        ctx3d.moveTo(u.x, u.y-10);
+        ctx3d.lineTo(u.x-8, u.y+7);
+        ctx3d.lineTo(u.x, u.y+4);
+        ctx3d.lineTo(u.x+8, u.y+7);
+        ctx3d.closePath();
+        ctx3d.fill();
+    });
+    
+    // 红方
+    redUnits.forEach(u => {
+        if (!u.alive) return;
+        ctx3d.fillStyle = '#f44';
+        ctx3d.beginPath();
+        ctx3d.moveTo(u.x, u.y-10);
+        ctx3d.lineTo(u.x-8, u.y+7);
+        ctx3d.lineTo(u.x, u.y+4);
+        ctx3d.lineTo(u.x+8, u.y+7);
+        ctx3d.closePath();
+        ctx3d.fill();
+    });
+}
+
+function updateCharts() {
+    const blueAlive = blueUnits.filter(u=>u.alive).length;
+    const redAlive = redUnits.filter(u=>u.alive).length;
+    
+    // 胜率饼图
+    if (window.winChart) window.winChart.destroy();
+    window.winChart = new Chart(document.getElementById('winChart'), {
+        type: 'doughnut',
+        data: { labels:['蓝方','红方'], datasets:[{data:[blueAlive,redAlive],backgroundColor:['#0cf','#f44']}] },
+        options: { plugins:{legend:{labels:{color:'#fff',font:{size:9}}}} }
+    });
+}
+
+function showDecisionTree() {
+    alert('决策树展示（简化）：\n\n' +
+          '状态机: 搜索→跟踪→锁定→攻击→规避→返航\n' +
+          '贝叶斯: 基于观测概率推断意图\n' +
+          '威胁评估: 5级威胁加权评分');
+}
+
+function exportResults() {
+    const blueAlive = blueUnits.filter(u=>u.alive).length;
+    const redAlive = redUnits.filter(u=>u.alive).length;
+    alert(`推演结果:\n蓝方存活: ${blueAlive}\n红方存活: ${redAlive}\n` +
+          `胜方: ${blueAlive > redAlive ? '蓝方' : redAlive > blueAlive ? '红方' : '平局'}`);
+}
+
+document.getElementById('blueCount').addEventListener('input', e => {
+    document.getElementById('blueCountLabel').textContent = e.target.value;
+});
+document.getElementById('redCount').addEventListener('input', e => {
+    document.getElementById('redCountLabel').textContent = e.target.value;
+});
+
+// 初始绘制
+draw3D();
+</script>
+</body>
+</html>

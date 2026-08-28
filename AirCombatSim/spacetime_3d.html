@@ -1,0 +1,159 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>3D时空一致性</title>
+<style>
+body { margin:0; overflow:hidden; background:#000; font-family:Consolas; }
+#hud { position:absolute; top:10px; left:10px; color:#0f0; z-index:10; font-size:12px; }
+</style>
+</head>
+<body>
+<div id="hud"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ============ 3D场景 ============
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0e17);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 1, 5000);
+camera.position.set(200, 300, 400);
+camera.lookAt(0, 0, 0);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// ============ 光照 ============
+scene.add(new THREE.AmbientLight(0x404060));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(200, 400, 200);
+scene.add(sun);
+
+// ============ 3D光锥 ============
+// 光锥顶点（现在时刻）
+const apex = new THREE.Vector3(0, 0, 0);
+
+// 光锥表面（未来光锥）
+const coneGeom = new THREE.ConeGeometry(100, 200, 32, 1, true);
+const coneMat = new THREE.MeshBasicMaterial({
+    color: 0x00ff88,
+    transparent: true,
+    opacity: 0.15,
+    wireframe: true,
+    side: THREE.DoubleSide
+});
+const futureCone = new THREE.Mesh(coneGeom, coneMat);
+futureCone.position.set(0, 100, 0);
+futureCone.rotation.x = Math.PI;  // 朝上
+scene.add(futureCone);
+
+// 过去光锥
+const pastCone = new THREE.Mesh(coneGeom, coneMat.clone());
+pastCone.material.opacity = 0.1;
+pastCone.material.color.set(0xff4444);
+pastCone.position.set(0, -100, 0);
+pastCone.rotation.x = 0;  // 朝下
+scene.add(pastCone);
+
+// ============ 轴 ============
+function createAxis(from, to, color) {
+    const geom = new THREE.BufferGeometry().setFromPoints([from, to]);
+    const line = new THREE.Line(geom, new THREE.LineBasicMaterial({color}));
+    scene.add(line);
+}
+
+// 空间轴X（红方-蓝方方向）
+createAxis(new THREE.Vector3(-200, 0, 0), new THREE.Vector3(200, 0, 0), 0xff4444);
+// 空间轴Z（高度方向）
+createAxis(new THREE.Vector3(0, -200, 0), new THREE.Vector3(0, 200, 0), 0x00ccff);
+// 时间轴Y
+createAxis(new THREE.Vector3(0, -200, 0), new THREE.Vector3(0, 200, 0), 0x00ff88);
+
+// ============ 事件点 ============
+function createEvent(x, y, z, color, label) {
+    const sphere = new THREE.Mesh(
+        new THREE.SphereGeometry(8, 16, 16),
+        new THREE.MeshBasicMaterial({color})
+    );
+    sphere.position.set(x, y, z);
+    scene.add(sphere);
+    
+    // 标签用sprite
+    const canvas = document.createElement('canvas');
+    canvas.width = 256; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = color;
+    ctx.font = 'bold 20px Consolas';
+    ctx.fillText(label, 10, 40);
+    const texture = new THREE.CanvasTexture(canvas);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map: texture}));
+    sprite.position.set(x, y + 15, z);
+    sprite.scale.set(60, 15, 1);
+    scene.add(sprite);
+}
+
+// 蓝方事件（在X轴左侧，时间轴上移）
+createEvent(-100, 20, 0, 0x00ccff, '蓝方发现');
+createEvent(-80, 40, 20, 0x00ccff, '蓝方攻击');
+createEvent(-60, 60, 40, 0x00ccff, '蓝方命中');
+
+// 红方事件
+createEvent(100, 10, 0, 0xff4444, '红方移动');
+createEvent(80, 30, -20, 0xff4444, '红方规避');
+createEvent(60, 50, -40, 0xff4444, '红方被击落');
+
+// 光锥内连线
+function createWorldLine(points, color) {
+    const geom = new THREE.BufferGeometry().setFromPoints(points);
+    const line = new THREE.Line(geom, new THREE.LineBasicMaterial({color, transparent:true, opacity:0.5}));
+    scene.add(line);
+}
+
+// 蓝方世界线
+createWorldLine([
+    new THREE.Vector3(-100, 0, 0),
+    new THREE.Vector3(-100, 20, 0),
+    new THREE.Vector3(-80, 40, 20),
+    new THREE.Vector3(-60, 60, 40)
+], 0x00ccff);
+
+// 红方世界线
+createWorldLine([
+    new THREE.Vector3(100, 0, 0),
+    new THREE.Vector3(100, 10, 0),
+    new THREE.Vector3(80, 30, -20),
+    new THREE.Vector3(60, 50, -40)
+], 0xff4444);
+
+// ============ 相机轨道 ============
+let angle = 0;
+function animate() {
+    requestAnimationFrame(animate);
+    
+    angle += 0.005;
+    camera.position.x = 400 * Math.cos(angle);
+    camera.position.z = 400 * Math.sin(angle);
+    camera.position.y = 150;
+    camera.lookAt(0, 0, 0);
+    
+    renderer.render(scene, camera);
+    
+    document.getElementById('hud').innerHTML =
+        '3D时空一致性 | 绿色=未来光锥 | 红色=过去光锥 | 蓝线=蓝方世界线 | 红线=红方世界线<br>' +
+        '鼠标轨道旋转中... | 光锥内=因果可达 | 光锥外=不可观测';
+}
+animate();
+
+// 鼠标控制
+let mouseDown = false, lastX = 0, lastY = 0;
+document.addEventListener('mousedown', e => { mouseDown = true; lastX = e.clientX; lastY = e.clientY; });
+document.addEventListener('mouseup', () => mouseDown = false);
+document.addEventListener('mousemove', e => {
+    if (mouseDown) {
+        angle += (e.clientX - lastX) * 0.005;
+        lastX = e.clientX; lastY = e.clientY;
+    }
+});
+</script>
+</body>
+</html>

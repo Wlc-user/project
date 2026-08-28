@@ -1,0 +1,6 @@
+[AeroSim] 启动算法核心进程 PID=35732
+[AeroSim] 步长 ~16.67ms (60Hz)，目标 dt≤50ms
+[AeroSim] 进程优先级设为 RealTime
+[AeroSim] 主线程等待退出（按 Ctrl+C 退出）...
+[AeroSim] Stopwatch IsHighResolution=True, Frequency=10000000
+[UdpInputReceiver] 监听 UDP 端口 5010

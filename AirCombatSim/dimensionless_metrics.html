@@ -1,0 +1,69 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>无量纲测度体系</title>
+<style>
+body { background:#0a0e17; color:#e0e0e0; font-family:Consolas; padding:20px; }
+h1 { color:#00ff88; }
+.card { background:#111827; border-radius:8px; padding:15px; margin:10px 0; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th { background:#1a2332; color:#00ccff; padding:6px; }
+td { padding:5px; border-bottom:1px solid #1a2332; text-align:center; }
+</style>
+</head>
+<body>
+<h1>📐 无量纲测度体系</h1>
+
+<div class="card">
+<h2>核心无量纲量</h2>
+<table>
+<tr><th>量</th><th>公式</th><th>物理意义</th><th>典型值(F-22)</th><th>你的项目</th></tr>
+<tr><td>马赫数</td><td>M = v/a</td><td>压缩性</td><td>0-2.25</td><td>✅</td></tr>
+<tr><td>雷诺数</td><td>Re = ρvL/μ</td><td>粘性效应</td><td>10⁶-10⁸</td><td>✅</td></tr>
+<tr><td>动压</td><td>q = ½ρv²</td><td>气动载荷</td><td>0-100kPa</td><td>✅</td></tr>
+<tr><td>升力系数</td><td>CL = L/(qS)</td><td>升力效率</td><td>0-1.5</td><td>✅</td></tr>
+<tr><td>阻力系数</td><td>CD = D/(qS)</td><td>阻力效率</td><td>0.01-0.3</td><td>✅</td></tr>
+<tr><td>升阻比</td><td>L/D</td><td>气动效率</td><td>10-20</td><td>✅</td></tr>
+<tr><td>展弦比</td><td>AR = b²/S</td><td>机翼形状</td><td>2.36</td><td>✅</td></tr>
+<tr><td>推重比</td><td>T/W</td><td>加速能力</td><td>1.26</td><td>✅</td></tr>
+<tr><td>翼载</td><td>W/S</td><td>机动指标</td><td>252kg/m²</td><td>✅</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>测度链关系</h2>
+<table>
+<tr><th>基础量</th><th>→</th><th>无量纲量</th><th>→</th><th>物理现象</th></tr>
+<tr><td>速度v</td><td>→</td><td>马赫数M</td><td>→</td><td>激波/压缩性</td></tr>
+<tr><td>v+密度ρ+长度L</td><td>→</td><td>雷诺数Re</td><td>→</td><td>层流/湍流</td></tr>
+<tr><td>v+密度ρ</td><td>→</td><td>动压q</td><td>→</td><td>气动力</td></tr>
+<tr><td>气动力L+面积S</td><td>→</td><td>CL</td><td>→</td><td>升力</td></tr>
+<tr><td>升力+阻力</td><td>→</td><td>L/D</td><td>→</td><td>航程</td></tr>
+<tr><td>推力+重量</td><td>→</td><td>T/W</td><td>→</td><td>机动性</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>相似性原理</h2>
+<p>风洞模型 ≠ 真飞机，但只要<b>无量纲量相同</b>，结果可推广：</p>
+<table>
+<tr><th>条件</th><th>模型</th><th>真机</th></tr>
+<tr><td>马赫数相同</td><td>M=0.8</td><td>M=0.8</td></tr>
+<tr><td>雷诺数相同</td><td>Re=10⁶</td><td>Re=10⁶</td></tr>
+<tr><td>几何相似</td><td>缩比模型</td><td>全尺寸</td></tr>
+<tr><td colspan="3">→ 气动系数CL/CD相同 → 可以互相换算</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>你的仿真中的测度不确定性</h2>
+<table>
+<tr><th>量</th><th>不确定性来源</th><th>影响</th></tr>
+<tr><td>RCS</td><td>公开估计</td><td>探测距离误差大</td></tr>
+<tr><td>CL/CD</td><td>DATCOM±15%</td><td>推力/阻力误差</td></tr>
+<tr><td>Re效应</td><td>简化边界层</td><td>摩擦阻力误差</td></tr>
+<tr><td>M效应</td><td>跨音速简化</td><td>激波位置误差</td></tr>
+</table>
+</div>
+</body>
+</html>

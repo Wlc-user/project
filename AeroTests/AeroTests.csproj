@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.10.0" />
+    <PackageReference Include="xunit" Version="2.9.0" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="coverlet.collector" Version="6.0.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 直接链接项目外部的 AeroCore.cs，确保测试的是 Unity 工程实际使用的那份代码 -->
+    <Compile Include="..\AeroCore.cs" Link="AeroCore.cs" />
+    <!-- 共享垫片：让 AeroCore 在 .NET 上能编译 -->
+    <Compile Include="..\Sim\UnityEngineShim.cs" Link="Sim\UnityEngineShim.cs" />
+    <!-- 阶段 3 扩展模块：FBW + 发动机模型 -->
+    <Compile Include="..\AeroSim\FlyByWire.cs" Link="AeroSim\FlyByWire.cs" />
+    <Compile Include="..\AeroSim\EngineModel.cs" Link="AeroSim\EngineModel.cs" />
+    <!-- FBW/Engine 共享数据结构 -->
+    <Compile Include="..\Sim\FlightState.cs" Link="Sim\FlightState.cs" />
+  </ItemGroup>
+
+</Project>

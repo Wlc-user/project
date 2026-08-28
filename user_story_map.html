@@ -1,0 +1,70 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>用户故事地图</title>
+<style>
+body { background:#0a0e17; color:#e0e0e0; font-family:Consolas; padding:20px; }
+h1 { color:#00ff88; }
+.column { display:inline-block; vertical-align:top; width:300px; margin:10px; }
+.card { background:#111827; border-radius:8px; padding:10px; margin:8px 0; }
+.p0 { border-left:4px solid #00ff88; }
+.p1 { border-left:4px solid #ffcc00; }
+.p2 { border-left:4px solid #ff4444; }
+.story { background:#1a2332; border-radius:4px; padding:8px; margin:4px 0; font-size:11px; }
+.user { color:#0cf; }
+.goal { color:#0f0; font-size:10px; }
+</style>
+</head>
+<body>
+<h1>🗺 用户故事地图</h1>
+
+<div class="column">
+<h2 style="color:#0f0;">P0 - MVP核心</h2>
+<div class="card p0">
+<b>配置装备</b>
+<div class="story">作为<span class="user">无人机工程师</span><br>我想<span class="goal">选机型+调参数</span></div>
+<div class="story">作为<span class="user">研究员</span><br>我想<span class="goal">设置推演次数</span></div>
+</div>
+<div class="card p0">
+<b>运行推演</b>
+<div class="story">作为<span class="user">所有用户</span><br>我想<span class="goal">一键开始推演</span></div>
+</div>
+<div class="card p0">
+<b>查看结果</b>
+<div class="story">作为<span class="user">决策者</span><br>我想<span class="goal">看胜率和存活统计</span></div>
+</div>
+</div>
+
+<div class="column">
+<h2 style="color:#fc0;">P1 - 增强</h2>
+<div class="card p1">
+<b>3D可视化</b>
+<div class="story">作为<span class="user">军迷</span><br>我想<span class="goal">看推演动画</span></div>
+</div>
+<div class="card p1">
+<b>敏感性分析</b>
+<div class="story">作为<span class="user">研究员</span><br>我想<span class="goal">定位关键参数</span></div>
+</div>
+<div class="card p1">
+<b>历史对比</b>
+<div class="story">作为<span class="user">决策者</span><br>我想<span class="goal">对比不同方案</span></div>
+</div>
+</div>
+
+<div class="column">
+<h2 style="color:#f44;">P2 - 商业化</h2>
+<div class="card p2">
+<b>用户系统</b>
+<div class="story">作为<span class="user">团队负责人</span><br>我想<span class="goal">管理成员权限</span></div>
+</div>
+<div class="card p2">
+<b>计费</b>
+<div class="story">作为<span class="user">运营</span><br>我想<span class="goal">订阅+按次收费</span></div>
+</div>
+<div class="card p2">
+<b>API/私有化</b>
+<div class="story">作为<span class="user">企业客户</span><br>我想<span class="goal">私有化部署</span></div>
+</div>
+</div>
+</body>
+</html>
